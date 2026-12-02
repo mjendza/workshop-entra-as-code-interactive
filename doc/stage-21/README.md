@@ -1,6 +1,8 @@
 # Stage 21: Entra ID App Role PIM - Just-in-Time App Roles (Preview)
 
 > 🧪 **PREVIEW:** Privileged Identity Management (PIM) for app roles is in preview. Features, UI labels, licensing and APIs can change before general availability. Use a sandbox/dev tenant for this stage.
+>
+> 🔄 **Feature status:** for the latest preview/GA status and licensing, check [View app role audit history in PIM (preview)](https://learn.microsoft.com/en-us/entra/id-governance/privileged-identity-management/app-roles-audit). As of its 2026-11-17 update, the feature is still in preview.
 
 ## Rationale
 
@@ -17,7 +19,7 @@ The application still defines what each role allows. PIM only controls when a us
 
 > ⚠️ **Why is part of this stage manual?** Terraform owns the application, the roles, the eligible group and the standing assignment. This stage uses the portal to create the eligible assignment and configure the role settings.
 
-## ⏱️ Estimated Time: 30 minutes
+## ⏱️ Estimated Time: 15 minutes
 
 ## Goals
 - Provision an SPA application with three app roles (`reader`, `operator`, `admin`) and its Enterprise Application (Service Principal).
@@ -31,12 +33,13 @@ The application still defines what each role allows. PIM only controls when a us
 - [Assign app roles in PIM (preview)](https://learn.microsoft.com/en-us/entra/id-governance/privileged-identity-management/app-roles-assign)
 - [Activate and deactivate app roles in PIM (preview)](https://learn.microsoft.com/en-us/entra/id-governance/privileged-identity-management/app-roles-activate)
 - [Configure app role settings in PIM (preview)](https://learn.microsoft.com/en-us/entra/id-governance/privileged-identity-management/app-roles-settings)
+- [View app role audit history in PIM (preview)](https://learn.microsoft.com/en-us/entra/id-governance/privileged-identity-management/app-roles-audit) - check here for the current feature status and license requirements
 - [Add app roles to your application and receive them in the token](https://learn.microsoft.com/en-us/entra/identity-platform/howto-add-app-roles-in-apps)
 - [azuread_app_role_assignment (Terraform)](https://registry.terraform.io/providers/hashicorp/azuread/latest/docs/resources/app_role_assignment)
 
 ## Prerequisites
 - Check that ID Governance → Privileged Identity Management → App Roles (Preview) exists in the [Microsoft Entra admin center](https://entra.microsoft.com). If it doesn't, you can still run the Terraform part, but you can't complete the PIM steps.
-- Licensing: Microsoft's preview docs list E7 licenses for PIM for app roles, and Microsoft Entra ID Governance for activation. Assigning an app role to a group also needs Entra ID P1 or higher.
+- Licensing: PIM for app roles (preview) requires **Microsoft Entra ID Governance** licenses ([source](https://learn.microsoft.com/en-us/entra/id-governance/privileged-identity-management/app-roles-audit#prerequisites)). Assigning an app role to a group also needs Entra ID P1 or higher.
 - Completed [Stage 15](../stage-15/README.md) (you know how app roles and the `roles` claim work).
 - New for this stage: add these Application permissions to your workshop Service Principal manually in the Entra admin center (App registrations → your SP → API permissions → Add a permission → Grant admin consent), the same way as in Stage 0:
   - `AppRoleAssignment.ReadWrite.All`, so Terraform can create the standing `reader` assignment.
@@ -177,7 +180,7 @@ Repeat step 4 in a new private window. The app needs a new token. The old one do
 ## Troubleshooting
 
 `App Roles (Preview) isn't shown in PIM.`
-Check that your tenant has the required license and your account has the necessary permissions. The Terraform part still works.
+Check that your tenant has Microsoft Entra ID Governance licenses and your account has the necessary permissions. The Terraform part still works.
 
 `The application isn't listed in App Roles (Preview).`
 Search by the Service Principal object ID. The app must define at least one app role and must have a Service Principal in your tenant.
