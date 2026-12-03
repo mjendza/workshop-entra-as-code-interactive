@@ -4,10 +4,10 @@ import { paths, TEMPLATE_URL, REPO_URL } from '../../workshop.mjs'
 import { icon } from './icons.mjs'
 import Flow from './Flow.vue'
 
-const stageCount = paths.reduce((n, p) => n + p.groups.reduce((m, g) => m + g.items.length, 0), 0)
+const stageCount = paths.reduce((n, p) => n + p.stages.length, 0)
 const cards = paths.map(p => {
-  const items = p.groups.flatMap(g => g.items)
-  return { ...p, count: items.length, first: items[0], phases: p.groups.length }
+  const items = p.stages
+  return { ...p, count: items.length, first: items[0] }
 })
 const startLabel = (p: any) => `Start ${p.name} · ${p.prefix === 'Stage' ? 'Stage' : p.prefix + '-'}${p.prefix === 'Stage' ? ' ' : ''}${p.first.num}`
 
@@ -94,7 +94,7 @@ const tasks = [
               <h3>{{ p.name }}</h3>
             </div>
           </div>
-          <div class="ec-path-card__count"><span>{{ p.count }}</span>pages{{ p.phases > 1 ? ` · ${p.phases} phases` : '' }}</div>
+          <div class="ec-path-card__count"><span>{{ p.count }}</span>pages</div>
           <dl class="ec-path-card__facts">
             <div><dt>TENANT</dt><dd>{{ p.tenant }}</dd></div>
             <div><dt>STAGES</dt><dd class="ec-mono">{{ p.stagesLabel }}</dd></div>
