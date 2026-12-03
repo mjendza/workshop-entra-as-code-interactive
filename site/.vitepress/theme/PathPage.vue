@@ -1,16 +1,17 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { withBase } from 'vitepress'
-import { paths, phases, phaseRange, setupStage, TEMPLATE_URL } from '../../workshop.mjs'
+import { paths, regularStages, stageRange, setupStage, TEMPLATE_URL } from '../../workshop.mjs'
 import { icon } from './icons.mjs'
 
 const props = defineProps<{ pathKey: string }>()
 const p = computed(() => paths.find(x => x.key === props.pathKey)!)
-const count = computed(() => p.value.groups.reduce((n, g) => n + g.items.length, 0))
-const first = computed(() => p.value.groups[0].items[0])
-// The 00 stage is required setup: shown on its own (step 0) above the numbered phases.
+const count = computed(() => p.value.stages.length)
+const first = computed(() => p.value.stages[0])
+// The 00 stage is required setup: shown on its own (step 0) above the other stages.
+// The rest is one flat list (no phase groups), in creation order.
 const setup = computed(() => setupStage(p.value))
-const groups = computed(() => phases(p.value))
+const stages = computed(() => regularStages(p.value))
 const label = (num: string) => (num === '—' ? '—' : num)
 </script>
 
@@ -24,7 +25,6 @@ const label = (num: string) => (num === '—' ? '—' : num)
         <p class="ec-lead">{{ p.summary }} For: {{ p.audience }}.</p>
         <dl class="ec-stats">
           <div><dt>{{ count }}</dt><dd>pages</dd></div>
-          <div v-if="p.groups.length > 1"><dt>{{ p.groups.length }}</dt><dd>phases</dd></div>
           <div><dt>{{ p.licenseSummary }}</dt><dd>{{ p.key === 'workforce' ? 'licenses, per stage' : 'to get started' }}</dd></div>
         </dl>
         <div class="ec-actions">
@@ -42,7 +42,7 @@ const label = (num: string) => (num === '—' ? '—' : num)
       <div class="ec-roadmap__head">
         <div class="ec-section__head">
           <span class="ec-kicker">ROADMAP</span>
-          <h2>{{ groups.length > 1 ? `Setup + ${groups.length} phases, ${count} pages` : `Setup + ${count - 1} ${count - 1 === 1 ? 'stage' : 'stages'}` }}</h2>
+          <h2>{{ `Setup + ${stages.length} ${stages.length === 1 ? 'stage' : 'stages'}` }}</h2>
         </div>
         <div class="ec-legend">
           <span><span class="ec-tw" v-html="icon('shieldAlert', 15)" />Changes tenant-wide policy</span>
@@ -68,12 +68,13 @@ const label = (num: string) => (num === '—' ? '—' : num)
             </ul>
           </div>
         </li>
-        <li v-for="(g, gi) in groups" :key="g.name" class="ec-rail__phase">
-          <span class="ec-rail__dot" aria-hidden="true">{{ gi + 1 }}</span>
+        <li v-if="stages.length" class="ec-rail__phase">
+          <span class="ec-rail__dot" aria-hidden="true">1</span>
           <div class="ec-rail__body">
-            <div class="ec-rail__title"><h3>{{ g.name }}</h3><span class="ec-count">{{ phaseRange(g) }}</span></div>
+            <div class="ec-rail__title"><h3>Stages</h3><span class="ec-count">{{ stageRange(stages) }}</span></div>
+            <p class="ec-rail__note">In the order they were added to the workshop.</p>
             <ul class="ec-rail__stages">
-              <li v-for="it in g.items" :key="it.dir">
+              <li v-for="it in stages" :key="it.dir">
                 <a :href="withBase(`/${it.dir}/`)">
                   <span class="ec-num">{{ label(it.num) }}</span>
                   <span class="ec-rail__name">{{ it.short }}</span>
