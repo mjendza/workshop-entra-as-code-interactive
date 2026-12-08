@@ -205,4 +205,4 @@ Wait a few minutes and try again. Check with the GET in Verification step 1 that
 > **Report Issues:** Did you encounter a bug or hold a question? [Report your issue here](https://github.com/mjendza/workshop-entra-as-code-interactive/issues).
 
 ---
-**Navigation:** [← Previous: Stage 21](../stage-21/README.md) | [Next → Stage Cleanup](../stage-cleanup/README.md)
+**Navigation:** [← Previous: Stage 21](../stage-21/README.md) | [Next → Stage 23: Resource Policy - App Deletion](../stage-23/README.md)

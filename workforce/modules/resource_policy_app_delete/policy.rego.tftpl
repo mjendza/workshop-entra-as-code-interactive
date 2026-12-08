@@ -1,0 +1,83 @@
+package graph.${unique_name}["${version}"]
+
+import data.graph.${unique_name}["${version}"].params as params
+
+__metadata__ := {
+    "title": "Require a deprecation tag before an app registration is deleted",
+    "description": `Blocks the deletion of an application object (app registration) unless the
+application already carries the required tag (default: deprecated). The DELETE request has no
+body, so the policy reads the application's tags with fetchAsPolicy().`,
+    "category": "workloadIdentity",
+    "selector": {
+        "resourceName": "microsoft.graph.application",
+        "operations": ["delete"],
+        "includeDerivedTypes": false
+    },
+    "paramsSchema": {
+        "properties": {
+            "required_tag": {
+                "type": "string",
+                "description": "Tag that must be on the application before it can be deleted.",
+                "default": "deprecated"
+            }
+        }
+    }
+}
+
+# The last URI segment is the object the DELETE targets.
+# DELETE /applications/{id}                -> microsoft.graph.application
+# DELETE /applications/{id}/owners/{id}/$ref -> not the application itself
+last_segment := input.request.uriSegments[count(input.request.uriSegments) - 1]
+
+app_keys := object.get(last_segment, "keys", {})
+
+# Only skip requests that clearly target something other than the application.
+# Anything we can't classify stays applicable (fail closed).
+default applicable := true
+
+applicable := false if {
+    last_segment.type
+    last_segment.type != "microsoft.graph.application"
+}
+
+# DELETE /applications/{id}, /applications(appId='...') or /applications(uniqueName='...')
+app_read_path := sprintf("/v1.0/applications/%s?$select=id,tags", [app_keys.id]) if {
+    app_keys.id
+}
+
+app_read_path := sprintf("/v1.0/applications(appId='%s')?$select=id,tags", [app_keys.appId]) if {
+    not app_keys.id
+    app_keys.appId
+}
+
+app_read_path := sprintf("/v1.0/applications(uniqueName='%s')?$select=id,tags", [app_keys.uniqueName]) if {
+    not app_keys.id
+    not app_keys.appId
+    app_keys.uniqueName
+}
+
+app_response := fetchAsPolicy({"relativePathUri": app_read_path})
+
+has_required_tag if {
+    app_response.code == 200
+    some tag in object.get(app_response.data, "tags", [])
+    lower(trim_space(tag)) == lower(trim_space(params.required_tag))
+}
+
+# Fail closed: unless the read succeeds and the tag is present, the request is noncompliant.
+default deny := {
+    "result": true,
+    "reasons": ["Deletion blocked: the resource policy couldn't read the application's tags. Contact the identity team."]
+}
+
+deny := {"result": false, "reasons": []} if {
+    has_required_tag
+}
+
+deny := {
+    "result": true,
+    "reasons": [sprintf("Add the tag '%s' to the application (App registrations > Manifest > tags, or PATCH /applications/{id} tags) before you delete it.", [params.required_tag])]
+} if {
+    app_response.code == 200
+    not has_required_tag
+}

@@ -23,7 +23,7 @@ export const paths = [
     name: 'Workforce',
     prefix: 'Stage',
     tenant: 'Microsoft Entra ID (enterprise)',
-    stagesLabel: '00 – 22 + Cleanup + Next Steps',
+    stagesLabel: '00 – 23 + Cleanup + Next Steps',
     audience: 'Cloud engineers, identity architects, SecOps and DevOps engineers',
     summary: 'Manage Microsoft Entra ID (enterprise) with Terraform and Microsoft Graph, from SSO and service principals to Conditional Access, PIM and tenant hardening.',
     tags: ['SSO', 'Conditional Access', 'PIM', 'Maester'],
@@ -53,6 +53,7 @@ export const paths = [
       s('stage-20', '20', 'High Assurance', { license: 'Entra ID P1', tenantWide: true, preview: 'preview' }),
       s('stage-21', '21', 'App Role PIM', { license: 'ID Governance', preview: 'preview' }),
       s('stage-22', '22', 'App Audience Restrictions', { tenantWide: true }),
+      s('stage-23', '23', 'Resource Policy - App Deletion', { license: 'ID Governance', tenantWide: true, preview: 'preview' }),
       s('stage-cleanup', '—', 'Cleanup'),
       s('stage-next', '—', 'Next Steps')
     ]
