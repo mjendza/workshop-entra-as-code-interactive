@@ -113,7 +113,7 @@ Path 1 uses the dedicated [`workforce/`](workforce/) Terraform root (`workforce/
 #### Phase 2: Access Governance & Zero Trust (Stages 04 – 06)
 | Stage | Title | Description | Requirements |
 |:---:|---|---|---|
-| [04](doc/stage-04) | **Conditional Access** | Automate Conditional Access policy deployment scoped to the SSO application with network and location boundary controls. | Entra ID P1, Security Defaults disabled |
+| [04](doc/stage-04) | **Conditional Access** | Automate Conditional Access policy deployment scoped to the SSO application with network and location boundary controls. Last step (Preview): tenant-wide Global Exclusions (Account onboarding and recovery). | Entra ID P1, Security Defaults disabled |
 | [05](doc/stage-05) | **Access Package** | Provision Entra ID Entitlement Management Access Packages for structured, auditable self-service onboarding. | Entra ID P2 |
 | [06](doc/stage-06) | **Privileged Identity Management (PIM)** | Enforce just-in-time, eligible role assignments instead of permanent standing administrative privileges. | Entra ID P2 |
 
