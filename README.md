@@ -21,7 +21,7 @@ Welcome to the **Microsoft Entra as Code Workshop** — your hands-on, end-to-en
 
 Whether you are securing enterprise employee identities, building modern customer authentication flows into mobile and web apps, or issuing decentralized Verifiable Credentials, this repository is designed as **three completely independent, self-contained workshop tracks**:
 
-1. 🏢 **[Path 1: Microsoft Entra ID (Workforce Tenant)](#path-1-workforce-tenant-stages-0--21)** — 22 stages covering enterprise single sign-on, workload identity federation, conditional access, privileged identity management (PIM), tenant hardening, security baseline testing (Maester, ZTA, Lokka MCP), certificate-based auth, secret monitoring, Temporary Access Pass (TAP), high-assurance Verified ID step-up, and just-in-time app roles (App Role PIM).
+1. 🏢 **[Path 1: Microsoft Entra ID (Workforce Tenant)](#path-1-workforce-tenant-stages-0--23)** — 24 stages covering enterprise single sign-on, workload identity federation, conditional access, privileged identity management (PIM), tenant hardening, security baseline testing (Maester, ZTA, Lokka MCP), certificate-based auth, secret monitoring, Temporary Access Pass (TAP), high-assurance Verified ID step-up, just-in-time app roles (App Role PIM), app audience restrictions, and custom Rego resource policies.
 2. 👥 **[Path 2: Microsoft Entra External ID (Customer / CIAM Tenant)](#path-2-external-id-ciam-tenant)** — 3 stages focusing on customer-facing identity in a dedicated CIAM tenant: Native Authentication API (email + password), automated Pester test verification, and single sign-on for a Single Page Application (SPA) + backend API with dedicated user flows.
 3. 🪪 **[Path 3: Microsoft Entra Verified ID (Decentralized Identity)](#path-3-verified-id)** — 2 stages covering tenant-level DID authority onboarding, Azure Key Vault signing keys, and declarative issuance of W3C Verifiable Credential contracts via the custom `mjendza/verifiedid` Terraform provider.
 
@@ -34,7 +34,7 @@ Whether you are securing enterprise employee identities, building modern custome
 
 | Track | Target Tenant | Stages | What You Will Learn | Who It Is For |
 |---|---|---|---|---|
-| 🏢 **Path 1: Workforce** | Microsoft Entra ID (Enterprise) | **00 – 21** + Cleanup | App registrations, Service Principals, Workload Identity Federation, Conditional Access, PIM, Tenant Hardening, Maester, EntraExporter, Drift detection, Lokka MCP, Cert Auth, TAP policy, High Assurance step-up, App Role PIM | Cloud Engineers, Identity Architects, SecOps, DevOps |
+| 🏢 **Path 1: Workforce** | Microsoft Entra ID (Enterprise) | **00 – 23** + Cleanup | App registrations, Service Principals, Workload Identity Federation, Conditional Access, PIM, Tenant Hardening, Maester, EntraExporter, Drift detection, Lokka MCP, Cert Auth, TAP policy, High Assurance step-up, App Role PIM, App management policy, Resource policy (Rego) | Cloud Engineers, Identity Architects, SecOps, DevOps |
 | 👥 **Path 2: External ID** | Entra External ID (CIAM) | **Ext-00 – 02** | Dedicated `external_tenant/` root, Native Authentication API (headless email/password), Pester test automation, Customer SPA + API SSO, dedicated sign-up/sign-in user flows | App Developers, CIAM Engineers, Product Teams |
 | 🪪 **Path 3: Verified ID** | Entra ID + Azure Subscription | **VC-00 – 01** | Tenant DID authority onboarding, Azure Key Vault DID signing keys, W3C Verifiable Credential contracts via `mjendza/verifiedid` provider | Trust Architects, Decentralized Identity & Security Engineers |
 
@@ -91,6 +91,12 @@ Before executing Terraform commands against your tenant, please review these key
 > [!WARNING]
 > **Stage 19 (Temporary Access Pass):** Manages the tenant-wide Authentication Methods policy singleton. You can scope the policy to a specific pilot group via `include_target_group_id` rather than all users.
 
+> [!WARNING]
+> **Stage 22 (App Audience Restrictions):** Enables the tenant-wide default app management policy singleton (Graph **beta**) and blocks app registrations that accept personal Microsoft accounts. `terraform destroy` doesn't revert it: set the states to `disabled` and apply first.
+
+> [!WARNING]
+> **Stage 23 (Resource Policy, preview):** Adds a tenant-wide resource policy (Graph **beta**) that blocks deleting app registrations without the `deprecated` tag. Once enforced, `terraform destroy` of earlier stages fails: set `assignment_enabled = false`, apply, and wait 10 minutes first.
+
 > [!IMPORTANT]
 > **Stage Cleanup:** Upon running `terraform destroy`, tenant-level singleton policies (such as the authorization policy in Stage 7 or TAP in Stage 19) are reverted back to their baseline default configuration, as tenant singletons cannot be physically deleted. Remember to revoke any active Access Package assignments prior to destroying Stage 5!
 
@@ -98,7 +104,7 @@ Before executing Terraform commands against your tenant, please review these key
 
 ## 🗺️ Detailed Roadmaps
 
-### Path 1: Workforce Tenant (Stages 0 – 21)
+### Path 1: Workforce Tenant (Stages 0 – 23)
 
 Path 1 uses the dedicated [`workforce/`](workforce/) Terraform root (`workforce/main.tf`, `workforce/variables.tf`, `workforce/provider.tf`, `workforce/modules/`) and manages core enterprise identity, access governance, and security posture in a standard Microsoft Entra ID tenant.
 
@@ -140,13 +146,15 @@ Path 1 uses the dedicated [`workforce/`](workforce/) Terraform root (`workforce/
 | [16](doc/stage-16) | **Certificate-Based Authentication** | Transition Service Principals from shared secrets to X.509 certificate authentication for elevated security. | OpenSSL / Cert |
 | [17](doc/stage-17) | **CI/CD Automation Pipelines** | Automate Terraform plans, applies, and Maester compliance tests inside GitHub Actions pipelines. | GitHub Repo |
 
-#### Phase 6: Advanced Operations & High Assurance (Stages 18 – 21)
+#### Phase 6: Advanced Operations & High Assurance (Stages 18 – 23)
 | Stage | Title | Description | Requirements |
 |:---:|---|---|---|
 | [18](doc/stage-18) | **Multitenant Secret Monitoring** | Centralize credential and secret expiration tracking across multiple Entra ID tenants using workload federation. | GitHub Repo |
 | [19](doc/stage-19) | **Temporary Access Pass (TAP)** | Manage the tenant-wide Authentication Methods policy to issue expiring passcodes for passwordless bootstrapping. | Sandbox / Dev Tenant |
 | [20](doc/stage-20) | **High Assurance - Verified ID with CA (Preview)** | Require users to present a Verified ID (W3C Verifiable Credential) via Conditional Access to access sensitive applications. | Entra ID P1, Verified ID (VC-00) |
 | [21](doc/stage-21) | **Entra ID App Role PIM (Preview)** | Replace standing app role assignments with PIM eligible assignments: users activate a privileged app role just-in-time (MFA, justification, approval) and the `roles` claim appears only while active. | E7 / ID Governance |
+| [22](doc/stage-22) | **App Audience Restrictions** | Use the tenant-wide app management policy to block app registrations that accept personal Microsoft accounts, with an option to block multitenant apps. | Sandbox / Dev Tenant |
+| [23](doc/stage-23) | **Resource Policy - App Deletion (Preview)** | Write a custom Rego resource policy that blocks deleting app registrations unless they carry the `deprecated` tag, using a privileged-read app and `fetchAsPolicy()`. | ID Governance, Sandbox / Dev Tenant |
 
 #### Phase 7: Disassembly & Bonus
 | Stage | Title | Description | Requirements |
@@ -298,6 +306,8 @@ terraform destroy
 
 | Version | Date | Description |
 |:---:|:---:|---|
+| **v2.4** | 2026.12.08 | 🏷️ Added **Stage 23** (Resource Policy - require the `deprecated` tag before an app registration can be deleted, preview). |
+| **v2.3** | 2026.12.03 | 🛡️ Added **Stage 22** (App Audience Restrictions - block personal Microsoft account apps with the app management policy). |
 | **v2.2** | 2026.11.22 | 🧪 Added **Stage 21** (Entra ID App Role PIM - just-in-time app roles, preview). |
 | **v2.1** | 2026.11.20 | 🌟 Added **Stage 20** (High Assurance: Require Verified ID with Conditional Access). |
 | **v2.0** | 2026.07.06 | 🎆 **Major Reorganization:** Restructured workshop into 3 independent paths (Workforce, External ID, Verified ID). |

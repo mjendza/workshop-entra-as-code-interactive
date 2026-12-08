@@ -477,3 +477,27 @@ output "app_role_pim_app_role_ids" {
 output "app_role_pim_oidc_debugger_link" {
   value = module.AppRolePim.oidc_debugger_link
 }
+
+#########################################################################
+# Stage 22: App Management Policy - Restrict app sign-in audiences PLACEHOLDER
+#########################################################################
+module "Tenant_AppManagementPolicy" {
+  source                            = "./modules/app_management_policy"
+  block_personal_account_apps_state = "enabled"
+  # Decide later: "enabled" blocks new multitenant apps (Stage 18 can't be re-created)
+  block_multitenant_apps_state = "disabled"
+}
+
+#########################################################################
+# Stage 23: Resource Policy - Require a deprecation tag before app deletion PLACEHOLDER
+#########################################################################
+module "Tenant_ResourcePolicy_AppDelete" {
+  source       = "./modules/resource_policy_app_delete"
+  required_tag = "deprecated"
+  # Start report-only, switch to "enforce" after the evaluatePolicy tests pass
+  enforcement_mode = "doNotEnforce"
+}
+
+output "resource_policy_app_delete_policy_source" {
+  value = module.Tenant_ResourcePolicy_AppDelete.policy_source
+}
