@@ -54,6 +54,7 @@ export const paths = [
       s('stage-21', '21', 'App Role PIM', { license: 'ID Governance', preview: 'preview' }),
       s('stage-22', '22', 'App Audience Restrictions', { tenantWide: true }),
       s('stage-23', '23', 'Resource Policy - App Deletion', { license: 'ID Governance', tenantWide: true, preview: 'preview' }),
+      s('stage-24', '24', 'TAP Test User + Playwright E2E', { license: 'Entra ID P1' }),
       s('stage-cleanup', '—', 'Cleanup'),
       s('stage-next', '—', 'Next Steps')
     ]

@@ -92,6 +92,7 @@ The default lifetime must sit between `minimumLifetimeInMinutes` and `maximumLif
 
 `A targeted user still cannot sign in with their TAP`
 Only users inside the policy's `includeTargets` (and not in `excludeTargets`) can use a pass. Confirm the user is a member of the group you set in `include_target_group_id`, or use `all_users`.
+[Stage 24](../stage-24/README.md) creates a test user and group for this, and its TAP script fails if the user is out of scope.
 
 ---
 

@@ -25,6 +25,9 @@ Upon triggering a structural `terraform destroy`, the **tenant-level authorizati
 ### Resource Policy (Stage 23)
 While the [Stage 23](../stage-23/README.md) assignment is enforced, `terraform destroy` fails for every app registration without the `deprecated` tag. Before you destroy, set `assignment_enabled = false` in the `Tenant_ResourcePolicy_AppDelete` module, run `terraform apply`, and wait 10 minutes for the change to propagate.
 
+### TAP Test User (Stage 24)
+If you scoped the Stage 19 TAP policy to the [Stage 24](../stage-24/README.md) group, set `include_target_group_id` back to `all_users` and apply before you destroy the group. Delete `tests/playwright/.auth/`, which holds the last Temporary Access Pass.
+
 ### Validation Framework Map Target Value Mapped Objective Confirm Expected Outputs Expected Configure Configuration Secure Identify Confirm Verification Checked Evaluates Safe Evaluate Check Logic
 
 Following the execution of programmatic structural disassembly metrics exactly mapping check securely constraints bounds map validations exactly setup target:

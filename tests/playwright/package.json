@@ -1,0 +1,27 @@
+{
+  "name": "workshop-entra-as-code-playwright-tests",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Playwright browser E2E tests for the Entra as Code workshop (workforce stages)",
+  "type": "module",
+  "scripts": {
+    "tap": "pwsh -NoProfile -File ../../scripts/stage-24/New-TapE2EConfig.ps1",
+    "test": "playwright test",
+    "test:headed": "cross-env HEADLESS=false playwright test",
+    "test:debug": "playwright test --debug",
+    "test:report": "playwright show-report",
+    "test:stage-04": "playwright test tests/workforce/stage-04.conditional-access.spec.ts --reporter=list",
+    "test:stage-04:blocked": "cross-env STAGE04_EXPECT=blocked playwright test tests/workforce/stage-04.conditional-access.spec.ts --reporter=list",
+    "e2e:stage-04": "npm run tap && npm run test:stage-04",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.49.0",
+    "@types/node": "^20.0.0",
+    "cross-env": "7.0.3",
+    "typescript": "^5.3.0"
+  },
+  "dependencies": {
+    "dotenv": "^16.4.5"
+  }
+}

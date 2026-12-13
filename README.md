@@ -146,7 +146,7 @@ Path 1 uses the dedicated [`workforce/`](workforce/) Terraform root (one file pe
 | [16](doc/stage-16) | **Certificate-Based Authentication** | Transition Service Principals from shared secrets to X.509 certificate authentication for elevated security. | OpenSSL / Cert |
 | [17](doc/stage-17) | **CI/CD Automation Pipelines** | Automate Terraform plans, applies, and Maester compliance tests inside GitHub Actions pipelines. | GitHub Repo |
 
-#### Phase 6: Advanced Operations & High Assurance (Stages 18 – 23)
+#### Phase 6: Advanced Operations & High Assurance (Stages 18 – 24)
 | Stage | Title | Description | Requirements |
 |:---:|---|---|---|
 | [18](doc/stage-18) | **Multitenant Secret Monitoring** | Centralize credential and secret expiration tracking across multiple Entra ID tenants using workload federation. | GitHub Repo |
@@ -155,6 +155,7 @@ Path 1 uses the dedicated [`workforce/`](workforce/) Terraform root (one file pe
 | [21](doc/stage-21) | **Entra ID App Role PIM (Preview)** | Replace standing app role assignments with PIM eligible assignments: users activate a privileged app role just-in-time (MFA, justification, approval) and the `roles` claim appears only while active. | E7 / ID Governance |
 | [22](doc/stage-22) | **App Audience Restrictions** | Use the tenant-wide app management policy to block app registrations that accept personal Microsoft accounts, with an option to block multitenant apps. | Sandbox / Dev Tenant |
 | [23](doc/stage-23) | **Resource Policy - App Deletion (Preview)** | Write a custom Rego resource policy that blocks deleting app registrations unless they carry the `deprecated` tag, using a privileged-read app and `fetchAsPolicy()`. | ID Governance, Sandbox / Dev Tenant |
+| [24](doc/stage-24) | **TAP Test User + Playwright E2E** | Create a test user and group with Terraform, issue a Temporary Access Pass with PowerShell, and sign the user in with a Playwright (Node.js) browser test through the OIDC debugger to assert the Stage 4 Conditional Access policy. | Entra ID P1, Node.js, Stages 1/4/19 |
 
 #### Phase 7: Disassembly & Bonus
 | Stage | Title | Description | Requirements |
@@ -306,6 +307,7 @@ terraform destroy
 
 | Version | Date | Description |
 |:---:|:---:|---|
+| **v3.1** | 2026.12.13 | Added **Stage 24** (TAP test user + Playwright E2E browser tests, starting with Stage 4). Stage 1 also registers the https://tenant.factorlabs.pl/oidcdebugger SPA redirect URI. |
 | **v3.0** | 2026.12.10 | Big refactor for Workforce path and module structure. Inicial version for GitHub Pages documentation. |
 | **v2.4** | 2026.12.08 | Added **Stage 23** (Resource Policy - require the `deprecated` tag before an app registration can be deleted, preview). |
 | **v2.3** | 2026.12.03 | Added **Stage 22** (App Audience Restrictions - block personal Microsoft account apps with the app management policy). |
