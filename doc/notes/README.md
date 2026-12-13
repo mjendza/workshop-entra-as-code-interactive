@@ -85,3 +85,31 @@ az account set --subscription <subscription-id-or-name>                         
 
 Further reading: [azuread provider - authenticating using the Azure CLI](https://registry.terraform.io/providers/hashicorp/azuread/latest/docs/guides/azure_cli)
 and [msgraph provider documentation](https://registry.terraform.io/providers/microsoft/msgraph/latest/docs).
+
+## Terraform credentials from 1Password
+
+Instead of pasting the Service Principal secret into `provider.tf`, keep it in 1Password and let the
+[1Password CLI](https://developer.1password.com/docs/cli/get-started/) inject it at run time. Both the
+`azuread` and the `msgraph` providers read `ARM_CLIENT_ID`, `ARM_CLIENT_SECRET` and `ARM_TENANT_ID`
+from the environment, and `op run` sets them only for the `terraform` process - nothing is written to disk.
+
+1. Install the CLI (`winget install AgileBits.1Password.CLI`) and turn on the desktop app integration
+   (1Password -> Settings -> Developer -> Integrate with 1Password CLI), or run `op signin`.
+2. Remove the credentials from the provider blocks (as in [`workforce/provider.tf`](../../workforce/provider.tf)):
+
+   ```hcl
+   provider "azuread" {}
+   provider "msgraph" {}
+   ```
+
+3. Copy [`workforce/.env.example`](../../workforce/.env.example) to `workforce/.env` (gitignored) and point
+   the `op://<vault>/<item>/<field>` references to your Service Principal item.
+4. Run Terraform through `op run` (from `workforce/`):
+
+   ```powershell
+   op run --env-file .env -- terraform plan
+   op run --env-file .env -- terraform apply
+   ```
+
+The [workforce validation tests](../../tests/validation/workforce/README.md) read the same 1Password item.
+The same approach works for `external_tenant/` and `verified_id/` with their own `.env`.
