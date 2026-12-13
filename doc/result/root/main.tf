@@ -55,6 +55,12 @@ module "OidcDebugger_Policy" {
   trusted_locations_ip_ranges = ["80.80.202.202/32"]
 }
 
+# Stage 4 - last step (Preview): tenant-wide Global Exclusions
+module "ConditionalAccess_GlobalExclusions" {
+  source                           = "./modules/conditional_access_global_exclusions"
+  account_recovery_exclusion_state = "enabled"
+}
+
 #########################################################################
 # Stage 5: EntraDeveloper Access Package PLACEHOLDER
 #########################################################################
