@@ -57,7 +57,8 @@ cd tests/playwright
 npm install
 npx playwright install chromium
 
-npm run tap                      # = pwsh ../../scripts/stage-24/New-TapE2EConfig.ps1
+npm run tap                      # = pwsh ../../scripts/stage-24/New-TapE2EConfig.ps1 (Terraform SP creds from env / workforce/.env, else interactive)
+npm run tap -- -AuthMode Interactive
 npm run test:stage-04            # expect the sign-in to be allowed
 npm run test:stage-04:blocked    # expect the Stage 4 block (AADSTS53003)
 npm run e2e:stage-04             # new TAP + test in one go

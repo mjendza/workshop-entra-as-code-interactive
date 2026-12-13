@@ -42,12 +42,14 @@ app outside trusted IP ranges and countries.
 - [Stage 1](../stage-01/README.md) applied **with** the SPA redirect URI `https://tenant.factorlabs.pl/oidcdebugger/debug` and the `oidc_debugger_client_id` output.
 - [Stage 4](../stage-04/README.md) applied (Entra ID P1).
 - [Stage 19](../stage-19/README.md) applied: the TAP policy is `enabled`.
+- If the [Stage 23](../stage-23/README.md) resource policy is **enforced**, it blocks the group this stage creates (it has no user owners). Set it back to `doNotEnforce` (or `assignment_enabled = false`) and wait 10 minutes first.
 - Add these **Application** permissions to your workshop Service Principal and grant admin consent, the same way as in Stage 0:
   - `User.ReadWrite.All` (create the user)
   - `Group.ReadWrite.All` (create the group, add the member)
   - `DelegatedPermissionGrant.ReadWrite.All` (the user's consent for the Stage 1 app)
   - `Domain.Read.All` (the tenant's initial domain for the UPN)
-- For the TAP script: PowerShell 7, the `Microsoft.Graph.Authentication` module, and an account with the **Authentication Administrator** role (or higher). Or use the Stage 16 certificate SP with `-UseCertificateSp` (it also needs `Policy.Read.All` and `GroupMember.Read.All`).
+  - For the TAP script (it signs in as the same SP by default): `UserAuthenticationMethod.ReadWrite.All`, `Policy.Read.All` and `GroupMember.Read.All`
+- For the TAP script: PowerShell 7 and the `Microsoft.Graph.Authentication` module. By default it uses the same credentials as Terraform and the [workforce validation tests](../../tests/validation/workforce/README.md) (`ARM_CLIENT_ID` / `ARM_CLIENT_SECRET` / `ARM_TENANT_ID`, `op://` references allowed). Without them, it signs you in interactively; your account then needs the **Authentication Administrator** role (or higher).
 - Node.js 20 or later.
 
 ## Implementation & Code
@@ -127,9 +129,22 @@ terraform apply
 ### 3. Issue a TAP and write the test config (PowerShell)
 
 ```powershell
-./scripts/stage-24/New-TapE2EConfig.ps1                     # delegated sign-in (Authentication Administrator)
-./scripts/stage-24/New-TapE2EConfig.ps1 -UseCertificateSp   # or app-only with the Stage 16 certificate SP
+./scripts/stage-24/New-TapE2EConfig.ps1                               # Auto: Terraform SP if its credentials are found, else interactive
+op run --env-file workforce/.env -- pwsh ./scripts/stage-24/New-TapE2EConfig.ps1   # credentials resolved by 1Password, like terraform
+./scripts/stage-24/New-TapE2EConfig.ps1 -AuthMode Interactive         # delegated sign-in (Authentication Administrator)
+./scripts/stage-24/New-TapE2EConfig.ps1 -AuthMode CertificateSp       # app-only with the Stage 16 certificate SP
 ```
+
+How the script signs in to Microsoft Graph (`-AuthMode`):
+
+| Mode | Identity | Credentials |
+|------|----------|-------------|
+| `Auto` (default) | `TerraformSp` when its credentials are found, otherwise `Interactive` | - |
+| `TerraformSp` | The workshop Terraform SP, app-only | `ARM_CLIENT_ID` / `ARM_CLIENT_SECRET` / `ARM_TENANT_ID` (fallback `WORKFORCE_SP_CLIENT_ID` / `WORKFORCE_SP_CLIENT_SECRET`) from the environment, else from `workforce/.env`, `tests/validation/workforce/.env`, `tests/peaster/.env`. `op://` values are read with `op read`, the same way as the validation tests |
+| `CertificateSp` | The Stage 16 certificate SP, app-only | `cert/cert.pfx` + `terraform output sp_with_certificate_client_id` |
+| `Interactive` | You, delegated | Browser / WAM sign-in. Reuses an existing `Connect-MgGraph` session for the tenant |
+
+The two SP modes open a **dedicated, process-scoped** Graph session (`Connect-MgGraph -ContextScope Process`) and disconnect it at the end, so your own `Connect-MgGraph` session and token cache aren't touched. The script fails if `ARM_TENANT_ID` isn't the Stage 24 tenant.
 
 The script:
 1. reads `tap_e2e_*` and `oidc_debugger_client_id` from `terraform output` (each value can be passed as a parameter instead),
@@ -178,7 +193,10 @@ npm run test:stage-04:blocked    # STAGE04_EXPECT=blocked
 Set Stage 19 `include_target_group_id` to `module.TapE2E_User.group_id` or `all_users` and apply.
 
 `TAP creation was denied (403)`
-The signed-in account needs the Authentication Administrator role, or the certificate SP needs `UserAuthenticationMethod.ReadWrite.All` with admin consent.
+The SP (Terraform or certificate) needs `UserAuthenticationMethod.ReadWrite.All` with admin consent. With `-AuthMode Interactive`, your account needs the Authentication Administrator role.
+
+`WARNING: Sign in by Web Account Manager (WAM) is enabled by default on Windows`
+Only shown for interactive sign-in: the account picker may open behind the terminal. Use the SP credentials (`Auto` / `TerraformSp`), or run `Set-MgGraphOption -DisableLoginByWAM $true` once.
 
 `AADSTS50011` (redirect URI mismatch)
 Add `spa_uri = ["https://tenant.factorlabs.pl/oidcdebugger/debug"]` to `module "OidcDebugger_SSO"` (Stage 1) and apply.

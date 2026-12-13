@@ -17,14 +17,18 @@ variable "deployment_env_name" {
   default     = "Workshop"
 }
 
-variable "required_tag" {
-  description = "Tag an app registration must carry before it can be deleted. The comparison is case-insensitive."
-  type        = string
-  default     = "deprecated"
+variable "min_user_owners" {
+  description = "Minimum number of distinct user owners (owners@odata.bind) a group must have when it is created."
+  type        = number
+  default     = 2
+  validation {
+    condition     = var.min_user_owners >= 1 && var.min_user_owners <= 15 && floor(var.min_user_owners) == var.min_user_owners
+    error_message = "min_user_owners must be a whole number from 1 to 15 (the policy checks up to 15 owners in one read)."
+  }
 }
 
 variable "enforcement_mode" {
-  description = "doNotEnforce = evaluate and log only (report-only), enforce = block noncompliant deletes. Start with doNotEnforce."
+  description = "doNotEnforce = evaluate and log only (report-only), enforce = block noncompliant group creation. Start with doNotEnforce."
   type        = string
   default     = "doNotEnforce"
   validation {
@@ -34,7 +38,7 @@ variable "enforcement_mode" {
 }
 
 variable "assignment_enabled" {
-  description = "false = the assignment stays in place but isn't evaluated. Use it to switch the policy off before terraform destroy."
+  description = "false = the assignment stays in place but isn't evaluated. Use it to switch the policy off without removing it."
   type        = bool
   default     = true
 }
@@ -46,30 +50,30 @@ variable "policy_version" {
 }
 
 variable "grant_admin_consent" {
-  description = "true = Terraform grants Application.Read.All to the privileged-read app (the workshop SP needs AppRoleAssignment.ReadWrite.All). false = grant admin consent in the portal."
+  description = "true = Terraform grants User.Read.All to the privileged-read app (the workshop SP needs AppRoleAssignment.ReadWrite.All). false = grant admin consent in the portal."
   type        = bool
   default     = false
 }
 
 locals {
   # Names: ASCII letters, digits, underscores; the prefixes "ms"/"microsoft" are reserved.
-  definition_name = "tfWorkshopAppDeleteRequiresTag"
-  assignment_name = "tfWorkshopAppDeleteRequiresTagTenant"
+  definition_name = "tfWorkshopGroupCreateRequiresTwoOwners"
+  assignment_name = "tfWorkshopGroupCreateRequiresTwoOwnersTenant"
 
   policy = templatefile("${path.module}/policy.rego.tftpl", {
     unique_name = local.definition_name
     version     = var.policy_version
   })
 
-  msgraph_app_id       = "00000003-0000-0000-c000-000000000000"
-  application_read_all = "9a5d68dd-52b0-4cc2-bd40-abcf44ac3a30" # Application.Read.All (Role)
+  msgraph_app_id = "00000003-0000-0000-c000-000000000000"
+  user_read_all  = "df021288-bdef-4463-88db-98f22de89214" # User.Read.All (Role)
 }
 
 data "azuread_client_config" "current" {}
 
 #########################################################################
-# 1. Privileged-read app: fetchAsPolicy() reads the app's tags with it.
-#    The DELETE request has no body, so the policy can't see tags otherwise.
+# 1. Privileged-read app: fetchAsPolicy() reads the referenced owners with it.
+#    The POST body only has owner URLs, so the policy checks they are real users.
 #########################################################################
 resource "azuread_application" "privileged_read" {
   display_name     = "TF.${var.deployment_env_name}.ResourcePolicy.PrivilegedRead"
@@ -78,7 +82,7 @@ resource "azuread_application" "privileged_read" {
   required_resource_access {
     resource_app_id = local.msgraph_app_id
     resource_access {
-      id   = local.application_read_all
+      id   = local.user_read_all
       type = "Role"
     }
   }
@@ -93,9 +97,9 @@ data "azuread_service_principal" "msgraph" {
   client_id = local.msgraph_app_id
 }
 
-resource "azuread_app_role_assignment" "application_read_all" {
+resource "azuread_app_role_assignment" "user_read_all" {
   count               = var.grant_admin_consent ? 1 : 0
-  app_role_id         = local.application_read_all
+  app_role_id         = local.user_read_all
   principal_object_id = azuread_service_principal.privileged_read.object_id
   resource_object_id  = data.azuread_service_principal.msgraph[0].object_id
 }
@@ -121,7 +125,7 @@ resource "azuread_application_federated_identity_credential" "resource_policy" {
 }
 
 # Tenant singleton. Not reverted on destroy: setting appId to null while an
-# enforced fetchAsPolicy() policy is live would block every app deletion.
+# enforced fetchAsPolicy() policy is live would block every group creation.
 resource "msgraph_resource_action" "privileged_read_setting" {
   resource_url = "admin/resourcePolicy/configuration"
   api_version  = "beta"
@@ -136,7 +140,7 @@ resource "msgraph_resource_action" "privileged_read_setting" {
   depends_on = [
     azuread_service_principal.privileged_read,
     azuread_application_federated_identity_credential.resource_policy,
-    azuread_app_role_assignment.application_read_all,
+    azuread_app_role_assignment.user_read_all,
   ]
 }
 
@@ -191,7 +195,7 @@ resource "msgraph_resource_action" "assignment" {
       version          = var.policy_version
     }
     params = {
-      required_tag = var.required_tag
+      min_user_owners = var.min_user_owners
     }
   }
 

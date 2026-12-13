@@ -1,0 +1,80 @@
+package graph.${unique_name}["${version}"]
+
+import data.graph.${unique_name}["${version}"].params as params
+
+__metadata__ := {
+    "title": "Require at least two user owners when a group is created",
+    "description": `Blocks the creation of a group unless the request body assigns at least
+min_user_owners (default: 2) distinct user owners with owners@odata.bind. Service principals
+and other directory objects don't count. The policy checks the referenced owners with
+fetchAsPolicy(), so a made-up or deleted ID doesn't count either.`,
+    "category": "identityAndTenant",
+    "selector": {
+        "resourceName": "microsoft.graph.group",
+        "operations": ["create"],
+        "includeDerivedTypes": false
+    },
+    "paramsSchema": {
+        "properties": {
+            "min_user_owners": {
+                "type": "integer",
+                "description": "Minimum number of distinct user owners a new group must have.",
+                "default": 2
+            }
+        }
+    }
+}
+
+# POST /groups with "owners@odata.bind": [".../users/{id}", ".../servicePrincipals/{id}", ...]
+owner_refs := object.get(object.get(input, "resource", {}), "owners@odata.bind", [])
+
+# Last URL segment = object ID. Only GUIDs are kept, so the IDs are safe to put in a $filter.
+candidate_owner_ids := {id |
+    some ref in owner_refs
+    is_string(ref)
+    parts := split(trim_right(ref, "/"), "/")
+    id := lower(parts[count(parts) - 1])
+    uuid.parse(id)
+}
+
+# "id in (...)" accepts up to 15 values. One collection read = one additional-read path.
+owner_ids_to_check := array.slice(sort(candidate_owner_ids), 0, 15)
+
+owner_id_list := concat(",", [sprintf("'%s'", [id]) | some id in owner_ids_to_check])
+
+# Only read when enough candidates exist; otherwise the request is denied without a read.
+users_read_path := sprintf("/v1.0/users?$filter=id%%20in%%20(%s)&$select=id", [owner_id_list]) if {
+    count(owner_ids_to_check) >= params.min_user_owners
+}
+
+users_response := fetchAsPolicy({"relativePathUri": users_read_path})
+
+# Same pattern as the "retain at least two user owners" sample: keep only users, count distinct IDs.
+user_owner_ids := {id |
+    users_response.code == 200
+    some user in object.get(users_response.data, "value", [])
+    id := lower(user.id)
+    candidate_owner_ids[id]
+}
+
+too_few_owners_reason := sprintf("Assign at least %v user owners when you create the group (owners@odata.bind with https://graph.microsoft.com/v1.0/users/{id}). Service principals don't count.", [params.min_user_owners])
+
+# Fail closed: unless the read succeeds and finds enough user owners, the request is noncompliant.
+default deny := {
+    "result": true,
+    "reasons": ["Group creation blocked: the resource policy couldn't verify the group owners. Contact the identity team."]
+}
+
+deny := {"result": false, "reasons": []} if {
+    users_response.code == 200
+    count(user_owner_ids) >= params.min_user_owners
+}
+
+deny := {"result": true, "reasons": [too_few_owners_reason]} if {
+    count(owner_ids_to_check) < params.min_user_owners
+}
+
+deny := {"result": true, "reasons": [too_few_owners_reason]} if {
+    users_response.code == 200
+    count(user_owner_ids) < params.min_user_owners
+}
