@@ -106,7 +106,7 @@ Before executing Terraform commands against your tenant, please review these key
 
 ### Path 1: Workforce Tenant (Stages 0 – 23)
 
-Path 1 uses the dedicated [`workforce/`](workforce/) Terraform root (`workforce/main.tf`, `workforce/variables.tf`, `workforce/provider.tf`, `workforce/modules/`) and manages core enterprise identity, access governance, and security posture in a standard Microsoft Entra ID tenant.
+Path 1 uses the dedicated [`workforce/`](workforce/) Terraform root (one file per stage `workforce/stage-NN.tf` + `workforce/vc-01.tf`, plus `workforce/variables.tf`, `workforce/provider.tf`, `workforce/modules/`; final per-stage solutions in [`doc/result/workforce/`](doc/result/workforce/)) and manages core enterprise identity, access governance, and security posture in a standard Microsoft Entra ID tenant.
 
 #### Phase 1: Foundations & Identities (Stages 00 – 03)
 | Stage | Title | Description | Requirements |
@@ -306,6 +306,7 @@ terraform destroy
 
 | Version | Date | Description |
 |:---:|:---:|---|
+| **v3.0** | 2026.12.10 | Big refactor for Workforce path and module structure. Inicial version for GitHub Pages documentation. |
 | **v2.4** | 2026.12.08 | Added **Stage 23** (Resource Policy - require the `deprecated` tag before an app registration can be deleted, preview). |
 | **v2.3** | 2026.12.03 | Added **Stage 22** (App Audience Restrictions - block personal Microsoft account apps with the app management policy). |
 | **v2.2** | 2026.11.22 | Added **Stage 21** (Entra ID App Role PIM - just-in-time app roles, preview). |
