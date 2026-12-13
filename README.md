@@ -306,11 +306,11 @@ terraform destroy
 
 | Version | Date | Description |
 |:---:|:---:|---|
-| **v2.4** | 2026.12.08 | 🏷️ Added **Stage 23** (Resource Policy - require the `deprecated` tag before an app registration can be deleted, preview). |
-| **v2.3** | 2026.12.03 | 🛡️ Added **Stage 22** (App Audience Restrictions - block personal Microsoft account apps with the app management policy). |
-| **v2.2** | 2026.11.22 | 🧪 Added **Stage 21** (Entra ID App Role PIM - just-in-time app roles, preview). |
-| **v2.1** | 2026.11.20 | 🌟 Added **Stage 20** (High Assurance: Require Verified ID with Conditional Access). |
-| **v2.0** | 2026.07.06 | 🎆 **Major Reorganization:** Restructured workshop into 3 independent paths (Workforce, External ID, Verified ID). |
+| **v2.4** | 2026.12.08 | Added **Stage 23** (Resource Policy - require the `deprecated` tag before an app registration can be deleted, preview). |
+| **v2.3** | 2026.12.03 | Added **Stage 22** (App Audience Restrictions - block personal Microsoft account apps with the app management policy). |
+| **v2.2** | 2026.11.22 | Added **Stage 21** (Entra ID App Role PIM - just-in-time app roles, preview). |
+| **v2.1** | 2026.11.20 | Added **Stage 20** (High Assurance: Require Verified ID with Conditional Access). |
+| **v2.0** | 2026.07.06 | **Major Reorganization:** Restructured workshop into 3 independent paths (Workforce, External ID, Verified ID). |
 | **v1.11** | 2026.07.04 | Added **Stage Extra External ID** (Native Authentication & Pester testing). |
 | **v1.10** | 2026.06.23 | Added **Stage 19** (Temporary Access Pass Policy via `msgraph` PATCH). |
 | **v1.9** | 2026.05.17 | Added **Stage 18** (Multitenant Secret Monitoring) and 101 Verified ID track. |
