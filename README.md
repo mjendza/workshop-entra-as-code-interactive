@@ -306,6 +306,7 @@ terraform destroy
 
 | Version | Date | Description |
 |:---:|:---:|---|
+| **v3.0** | 2026.12.10 | Big refactor for Workforce path and module structure. Inicial version for GitHub Pages documentation. |
 | **v2.4** | 2026.12.08 | Added **Stage 23** (Resource Policy - require the `deprecated` tag before an app registration can be deleted, preview). |
 | **v2.3** | 2026.12.03 | Added **Stage 22** (App Audience Restrictions - block personal Microsoft account apps with the app management policy). |
 | **v2.2** | 2026.11.22 | Added **Stage 21** (Entra ID App Role PIM - just-in-time app roles, preview). |
