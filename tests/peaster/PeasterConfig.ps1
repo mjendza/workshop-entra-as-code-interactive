@@ -16,10 +16,10 @@
 #>
 
 $PeasterEnvDefaults = @{
-    ARM_TENANT_ID       = 'c5863934-4575-4e54-bc4a-92ad95817e9d'             # live tenant id (GUID); empty = skip live tests
+    ARM_TENANT_ID       = ''             # live tenant id (GUID); empty = skip live tests
     AZURE_TENANT_ID     = ''             # alternative tenant id source
     CERT_PFX_PASSWORD   = 'Workshop123!' # init.ps1 default pfx password
-    TAP_TARGET_USER     = '4439a43d-296e-41fe-8709-1f59a8c17bb6'             # UPN or object id to issue a TAP for; empty = skip TAP test
+    TAP_TARGET_USER     = ''             # UPN or object id to issue a TAP for; empty = skip TAP test
     TAP_LIFETIME_MINUTES = '60'          # requested TAP lifetime (10-43200)
 
     # External-01 - Native Authentication email-OTP sign-up (External-01.NativeAuth-SignUp.E2E.Tests.ps1)
