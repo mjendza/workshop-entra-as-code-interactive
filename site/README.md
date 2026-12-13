@@ -8,7 +8,7 @@ the website and the GitHub Issues created by `create-workshop-issues.yml`.
 
 | What | Where |
 |---|---|
-| Stage order, phases, per-stage badges (license, preview, tenant-wide) | `workshop.mjs` (keep in sync with `create-workshop-issues.yml`) |
+| Stage order (flat list per path, creation order), per-stage badges (license, preview, tenant-wide) | `workshop.mjs` (keep in sync with `create-workshop-issues.yml`) |
 | Site config, sidebar, nav, search, task-list checkboxes | `.vitepress/config.mts` |
 | Design tokens + all styling | `.vitepress/theme/custom.css` |
 | Stage header + "Copy the template" banner | `.vitepress/theme/StageHeader.vue` |

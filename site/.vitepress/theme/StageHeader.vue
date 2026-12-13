@@ -31,7 +31,6 @@ const showBanner = computed(() => frontmatter.value.source && frontmatter.value.
   <header v-if="st && path" class="ec-stage-header" :class="`ec-accent-${path.accent}`">
     <nav aria-label="Breadcrumb" class="ec-crumbs">
       <a :href="withBase(`/paths/${path.key}`)" class="ec-c-path">{{ path.name }}</a><span aria-hidden="true">›</span>
-      <span>{{ st.phase }}</span><span aria-hidden="true">›</span>
       <span class="ec-crumbs__here">{{ crumb }}</span>
     </nav>
 

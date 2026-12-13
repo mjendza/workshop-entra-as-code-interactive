@@ -16,7 +16,7 @@ const SRC = path.join(SITE_DIR, 'src')
 const REPO_URL = 'https://github.com/mjendza/workshop-entra-as-code-interactive'
 const BRANCH = 'main'
 
-// The workshop structure (order, phases, per-stage metadata) lives in ../workshop.mjs.
+// The workshop structure (order, per-stage metadata) lives in ../workshop.mjs.
 import { paths, allStages } from '../workshop.mjs'
 
 const stages = allStages()

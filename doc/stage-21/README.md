@@ -215,4 +215,4 @@ It shouldn't. PIM assignments aren't managed by this configuration. If you see a
 > **Report Issues:** Did you encounter a bug or hold a question? [Report your issue here](https://github.com/mjendza/workshop-entra-as-code-interactive/issues).
 
 ---
-**Navigation:** [← Previous: Stage 20](../stage-20/README.md) | [Next → Stage Cleanup](../stage-cleanup/README.md)
+**Navigation:** [← Previous: Stage 20](../stage-20/README.md) | [Next → Stage 22: App Audience Restrictions](../stage-22/README.md)

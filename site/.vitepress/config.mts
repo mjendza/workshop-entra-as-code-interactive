@@ -2,7 +2,7 @@ import { slug } from 'github-slugger'
 import { withMermaid } from 'vitepress-plugin-mermaid'
 import type { DefaultTheme } from 'vitepress'
 import type MarkdownIt from 'markdown-it'
-import { paths, phases, phaseRange, setupStage, REPO_URL } from '../workshop.mjs'
+import { paths, regularStages, setupStage, REPO_URL } from '../workshop.mjs'
 import { icons } from './theme/icons.mjs'
 
 const BASE = '/workshop-entra-as-code-interactive/'
@@ -25,12 +25,12 @@ const overviewItem = { text: `<span class="ec-side-top">${icons.book}<span>Overv
 const notesItem = { text: `<span class="ec-side-top">${icons.book}<span>Notes</span></span>`, link: '/notes' }
 
 const pathGroups: DefaultTheme.SidebarItem[] = paths.map(p => {
-    const count = p.groups.reduce((n, g) => n + g.items.length, 0)
+    const count = p.stages.length
     const toItem = (it: any) => ({ text: stageLabel(it), link: `/${it.dir}/` })
     const head = `<span class="ec-side-path ec-c-${p.accent}">${icons[p.accent]}<span class="ec-side-path__name">${p.name}</span><span class="ec-count">${count}</span></span>`
-    // The 00 stage is required configuration: always visible on its own, above the phases.
+    // The 00 stage is required configuration: always visible on its own, above the other stages.
+    // Every other stage is its own sidebar item (no phase groups), in creation order.
     const setup = setupStage(p)
-    const groups = phases(p)
     return {
       text: head,
       collapsed: false,
@@ -40,13 +40,7 @@ const pathGroups: DefaultTheme.SidebarItem[] = paths.map(p => {
           text: `<span class="ec-side-setup"><span class="ec-num">${setup.num}</span><span class="ec-label">${esc(setup.short)}</span><span class="ec-badge ec-badge--required">Required</span></span>`,
           link: `/${setup.dir}/`
         }] : []),
-        ...(groups.length === 1
-          ? groups[0].items.map(toItem)
-          : groups.map(g => ({
-              text: `<span class="ec-side-phase"><span>${esc(g.name)}</span>${g.items.some(i => i.tenantWide) ? `<span class="ec-tw" aria-hidden="true">${icons.shieldAlert}</span>` : ''}<span class="ec-count">${phaseRange(g)}</span></span>`,
-              collapsed: true,
-              items: g.items.map(toItem)
-            })))
+        ...regularStages(p).map(toItem)
       ]
     }
   })
@@ -58,7 +52,7 @@ const sidebar: DefaultTheme.SidebarMulti = {
   '/overview': [overviewItem, notesItem, ...pathGroups],
   '/notes': [overviewItem, notesItem, ...pathGroups],
   ...Object.fromEntries(paths.map((p, i) => {
-    const prefix = '/' + p.groups[0].items[0].dir.replace(/[^-]+$/, '') // "stage-00" -> "/stage-"
+    const prefix = '/' + p.stages[0].dir.replace(/[^-]+$/, '') // "stage-00" -> "/stage-"
     return [prefix, [overviewItem, pathGroups[i]]]
   }))
 }
