@@ -1,8 +1,8 @@
 # =============================================================================
 # tap_test_user — a cloud-only test user + security group for browser E2E tests
 # =============================================================================
-# Stage 24. The user signs in with a Temporary Access Pass (TAP) only, so no
-# password is set: azuread_user generates a random one that nobody knows.
+# Stage 24. The user signs in with a Temporary Access Pass (TAP) only. The
+# password is random, set once at creation and never shared.
 # The group is the TAP policy target (Stage 19 `include_target_group_id`).
 # Optionally grants the user's consent (Principal grant) to the given clients,
 # so the sign-in works even when Stage 7 disabled user consent.
@@ -68,7 +68,17 @@ resource "azuread_user" "this" {
   display_name        = "TF.${var.deployment_env_name}.${var.business_name}.User"
   mail_nickname       = local.mail_nickname
   account_enabled     = true
-  # No password: the provider generates a random one. The user signs in with a TAP only.
+
+  # azuread requires a password on create. This one is random (uuid() uses crypto/rand) and
+  # never shared: the user signs in with a TAP only. The prefix meets the complexity rules.
+  password                    = "Tap!${uuid()}"
+  force_password_change       = false
+  disable_password_expiration = true
+
+  lifecycle {
+    # uuid() changes on every plan; keep the password set at creation.
+    ignore_changes = [password]
+  }
 }
 
 resource "azuread_group_member" "this" {

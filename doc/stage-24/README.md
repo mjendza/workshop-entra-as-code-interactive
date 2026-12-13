@@ -96,7 +96,7 @@ The module creates:
 | `consent_clients` | `{}` | Static key → client ID. The keys are static so `for_each` can plan before the app exists |
 | `consent_scopes` | `openid profile email offline_access User.Read` | Delegated Graph scopes in the grant |
 
-> **No password.** `azuread_user` generates a random password that nobody knows. The user signs in with a TAP only.
+> **No usable password.** `azuread_user` requires a password on create, so the module sets a random one (`"Tap!${uuid()}"`) that is never shared and is ignored after creation (`ignore_changes`). The user signs in with a TAP only.
 
 ### 2. Put the user in scope of the TAP policy
 
