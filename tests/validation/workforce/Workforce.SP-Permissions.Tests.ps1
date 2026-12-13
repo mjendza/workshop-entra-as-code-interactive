@@ -9,12 +9,13 @@
     workforce/provider.tf. A missing permission fails only that stage, e.g. Stage 22 fails until
     Policy.ReadWrite.ApplicationConfiguration is granted.
 
-    Inputs (environment, or .env next to this file, or tests/peaster/.env):
+    Inputs (environment, or .env next to this file, or tests/peaster/.env). Any value may be a
+    1Password secret reference (op://vault/item/field), resolved with `op read`:
       WORKFORCE_SP_OBJECT_ID      - Object ID of the Terraform SP (Enterprise application). Required.
       ARM_TENANT_ID               - tenant id; used to (re)connect Microsoft Graph.
-      WORKFORCE_SP_CLIENT_ID      - optional, with WORKFORCE_SP_CLIENT_SECRET: sign in app-only.
-      WORKFORCE_SP_CLIENT_SECRET    Otherwise an existing Connect-MgGraph context is reused, or an
-                                    interactive sign-in (Application.Read.All) is started.
+      WORKFORCE_SP_CLIENT_ID      - optional, with WORKFORCE_SP_CLIENT_SECRET: sign in app-only
+      WORKFORCE_SP_CLIENT_SECRET    (preferred). Otherwise an existing Connect-MgGraph context is
+                                    reused, or an interactive sign-in (Application.Read.All) starts.
 
     The tests auto-skip (with a warning) when WORKFORCE_SP_OBJECT_ID or the
     Microsoft.Graph.Authentication module is missing.
