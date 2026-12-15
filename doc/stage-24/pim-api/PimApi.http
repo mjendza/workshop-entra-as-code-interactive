@@ -1,0 +1,61 @@
+### Stage 24 PIM API - first tests (VS Code REST Client / Visual Studio / Rider)
+### Start the API first:  dotnet run PimApi.cs
+### Get a delegated Graph token (README step 2) and paste it into @token.
+### Run top to bottom: me -> eligible -> activate -> active -> (wait 5 min) deactivate -> active.
+
+@baseUrl = http://localhost:5088
+@token = <paste-the-access-token-here>
+# The ApplicationAdministrators group from Stage 6 (groupId from request 2).
+@groupId = 00000000-0000-0000-0000-000000000000
+
+### 0. No token - expect 401 with a hint (the API never calls Graph)
+GET {{baseUrl}}/api/me
+
+### 1. Token claims - check scp contains PrivilegedEligibilitySchedule.Read.AzureADGroup
+###    and PrivilegedAssignmentSchedule.ReadWrite.AzureADGroup, aud = https://graph.microsoft.com
+GET {{baseUrl}}/api/me
+Authorization: Bearer {{token}}
+
+### 2. What can I activate? Expect the Stage 6 group: accessId = member,
+###    memberType = Group (you are eligible through the EntraDeveloper group). Copy groupId.
+GET {{baseUrl}}/api/eligible
+Authorization: Bearer {{token}}
+
+### 3. Activate for 1 hour (selfActivate). Expect 201, status = Provisioned
+###    (or PendingApproval if the role settings require approval).
+###    400 RoleAssignmentRequestPolicyValidationFailed ["MfaRule"] = the role settings require MFA:
+###    get a new token after an MFA sign-in.
+POST {{baseUrl}}/api/activate
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "groupId": "{{groupId}}",
+  "duration": "PT1H",
+  "justification": "Stage 24: first test from the PIM API"
+}
+
+### 4. What is active now? Expect the group with assignmentType = Activated and an endDateTime.
+GET {{baseUrl}}/api/active
+Authorization: Bearer {{token}}
+
+### 5. Deactivate (selfDeactivate). PIM refuses deactivation in the first 5 minutes after
+###    activation ("active duration too short") - wait and send it again. Expect 201.
+POST {{baseUrl}}/api/deactivate
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "groupId": "{{groupId}}"
+}
+
+### 6. Active again - the group is gone (can take a few seconds)
+GET {{baseUrl}}/api/active
+Authorization: Bearer {{token}}
+
+### 7. Bad input - expect 400 "groupId is required" (no Graph call)
+POST {{baseUrl}}/api/activate
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{}
