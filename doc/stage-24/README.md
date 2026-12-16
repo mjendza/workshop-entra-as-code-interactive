@@ -180,6 +180,16 @@ npm run test:stage-04:blocked    # STAGE04_EXPECT=blocked
 
 > **One TAP, one run.** With `is_usable_once = true` the pass is consumed on submit, even when Conditional Access then blocks. The test marks the pass as used in the config file. The next run skips with "Run: npm run tap" until you issue a new one.
 
+### 5. Optional: the Stage 21 app role PIM test
+
+With [Stage 21](../stage-21/README.md) applied, the same TAP user can test app role PIM end to end:
+
+1. Make the test user eligible: `eligible_member_object_ids = [module.TapE2E_User.user_object_id]` in module `AppRolePim` (gives the standing `reader` role), and add `app_role_pim = module.AppRolePim.client_id` to `consent_clients` of module `TapE2E_User`. Apply.
+2. In PIM, create the eligible `admin` assignment for the Eligible group (Stage 21 step 3). Don't require approval.
+3. `npm run e2e:stage-21` (the TAP script adds the AppRolePim app to the config when `app_role_pim_client_id` exists).
+
+In one browser session (one TAP), the test checks the ID token has `reader` but not `admin`, finds `admin` under PIM → App Roles (Preview) → My roles → Eligible assignments in the Entra admin center, activates it with a reason, waits for **Activated**, then gets a new token through SSO and checks it has `reader` and `admin`. The role stays active until its end time: the next run fails on "already in the token" until you deactivate it (at least 5 minutes after activation) or it expires.
+
 ## Verification Steps
 1. Entra ID → Groups → `TF.Workshop.<name>-TapE2E.Group` → Members: the test user is listed.
 2. Entra ID → Users → the test user → Authentication methods: a Temporary Access Pass after step 3.

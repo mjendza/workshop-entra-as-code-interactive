@@ -13,6 +13,8 @@
     "test:stage-04": "playwright test tests/workforce/stage-04.conditional-access.spec.ts --reporter=list",
     "test:stage-04:blocked": "cross-env STAGE04_EXPECT=blocked playwright test tests/workforce/stage-04.conditional-access.spec.ts --reporter=list",
     "e2e:stage-04": "npm run tap && npm run test:stage-04",
+    "test:stage-21": "playwright test tests/workforce/stage-21.app-role-pim.spec.ts --reporter=list",
+    "e2e:stage-21": "npm run tap && npm run test:stage-21",
     "typecheck": "tsc --noEmit"
   },
   "devDependencies": {

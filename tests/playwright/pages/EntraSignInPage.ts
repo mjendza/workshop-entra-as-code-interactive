@@ -1,17 +1,19 @@
 // ABOUTME: Page object for the workforce Entra ID sign-in (login.microsoftonline.com) with a Temporary Access Pass
 // ABOUTME: Walks username -> TAP -> interstitials (stay signed in, consent, skip registration) until it leaves Entra or errors
+// ABOUTME: continueWithSso() reuses the session of an earlier TAP sign-in (account picker) and never submits a pass
 
 import { Page, Locator } from '@playwright/test';
 import { findEntraErrorCode } from '../helpers/run-report';
 
 const ENTRA_HOSTS = /(^|\.)login\.microsoftonline\.com$|(^|\.)login\.microsoft\.com$|(^|\.)login\.live\.com$/;
 const POLL_MS = 500;
+const SSO_LOST = 'Entra asked for credentials again: the session of the earlier TAP sign-in was not reused (the one-time TAP is already consumed). Check sign-in frequency / Conditional Access session controls.';
 
 export type SignInOutcome =
   | { kind: 'left-entra'; url: string }
   | { kind: 'entra-error'; code: string | null; message: string };
 
-type State = 'username' | 'tap' | 'password' | 'kmsi' | 'consent' | 'interrupt' | 'error' | 'left' | 'unknown';
+type State = 'pick-account' | 'username' | 'tap' | 'password' | 'kmsi' | 'consent' | 'interrupt' | 'error' | 'left' | 'unknown';
 
 export class EntraSignInPage {
   /** True once the pass was submitted - a one-time TAP is consumed from then on. */
@@ -28,6 +30,7 @@ export class EntraSignInPage {
   private readonly lnkSkip: Locator;
   private readonly txtInterrupt: Locator;
   private readonly txtError: Locator;
+  private readonly txtPickAccount: Locator;
 
   constructor(page: Page) {
     this.page = page;
@@ -43,6 +46,14 @@ export class EntraSignInPage {
       .or(page.getByRole('button', { name: /Skip for now|Ask later|Skip setup/i }));
     this.txtInterrupt = page.getByText(/More information required|Let's keep your account secure/i);
     this.txtError = page.getByText(/You cannot access this right now|does not meet the criteria|AADSTS\d+|Error Code:/i);
+    this.txtPickAccount = page.locator('#tilesHolder').or(page.getByText(/^Pick an account$/));
+  }
+
+  private accountTile(userPrincipalName: string): Locator {
+    const name = new RegExp(userPrincipalName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
+    return this.page.locator(`[data-test-id="${userPrincipalName}"]`)
+      .or(this.page.getByRole('button', { name }))
+      .or(this.page.getByRole('link', { name }));
   }
 
   private onEntra(): boolean {
@@ -61,6 +72,7 @@ export class EntraSignInPage {
     if (!this.onEntra()) return 'left';
     if (await this.visible(this.txtError)) return 'error';
     if (await this.visible(this.iptTap)) return 'tap';
+    if (await this.visible(this.txtPickAccount)) return 'pick-account';
     if (await this.visible(this.iptUsername)) return 'username';
     if (await this.visible(this.txtKmsi)) return 'kmsi';
     if (await this.visible(this.txtConsent)) return 'consent';
@@ -86,6 +98,19 @@ export class EntraSignInPage {
   }
 
   async signInWithTap(userPrincipalName: string, temporaryAccessPass: string, timeout = 90000): Promise<SignInOutcome> {
+    return this.signIn(userPrincipalName, temporaryAccessPass, timeout);
+  }
+
+  /**
+   * Finishes a sign-in that should ride on the Entra session of an earlier TAP sign-in in the same
+   * browser context (picks the account, answers interstitials). A one-time TAP is already consumed,
+   * so a pass prompt ends the walk with an error instead of a retry.
+   */
+  async continueWithSso(userPrincipalName: string, timeout = 60000): Promise<SignInOutcome> {
+    return this.signIn(userPrincipalName, null, timeout);
+  }
+
+  private async signIn(userPrincipalName: string, temporaryAccessPass: string | null, timeout: number): Promise<SignInOutcome> {
     const deadline = Date.now() + timeout;
     const seen = new Map<State, number>();
     let previous: State | null = null;
@@ -110,12 +135,24 @@ export class EntraSignInPage {
           return { kind: 'entra-error', code: findEntraErrorCode(await this.page.content()), message };
         }
 
+        case 'pick-account': {
+          const tile = this.accountTile(userPrincipalName);
+          if (!(await this.visible(tile))) {
+            return { kind: 'entra-error', code: null, message: `The account picker does not list ${userPrincipalName}.` };
+          }
+          await tile.first().click();
+          break;
+        }
+
         case 'username':
           await this.iptUsername.fill(userPrincipalName);
           await this.btnPrimary.click();
           break;
 
         case 'tap':
+          if (temporaryAccessPass === null) {
+            return { kind: 'entra-error', code: null, message: SSO_LOST };
+          }
           if (this.tapSubmitted) {
             const message = (await this.page.locator('#accessPassError, [role="alert"]').first().innerText().catch(() => '')).trim();
             return { kind: 'entra-error', code: findEntraErrorCode(await this.page.content()), message: message || 'The Temporary Access Pass was rejected.' };
@@ -127,6 +164,9 @@ export class EntraSignInPage {
 
         case 'password':
           // Entra asks for the TAP first when the user holds a valid one; offer the switch if it is there.
+          if (temporaryAccessPass === null) {
+            return { kind: 'entra-error', code: null, message: SSO_LOST };
+          }
           if (await this.visible(this.lnkUseTap)) {
             await this.lnkUseTap.first().click();
             break;

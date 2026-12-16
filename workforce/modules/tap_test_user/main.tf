@@ -86,23 +86,6 @@ resource "azuread_group_member" "this" {
   member_object_id = azuread_user.this.object_id
 }
 
-data "azuread_service_principal" "msgraph" {
-  client_id = "00000003-0000-0000-c000-000000000000"
-}
-
-data "azuread_service_principal" "consent_client" {
-  for_each  = var.consent_clients
-  client_id = each.value
-}
-
-resource "azuread_service_principal_delegated_permission_grant" "user_consent" {
-  for_each                             = var.consent_clients
-  service_principal_object_id          = data.azuread_service_principal.consent_client[each.key].object_id
-  resource_service_principal_object_id = data.azuread_service_principal.msgraph.object_id
-  claim_values                         = var.consent_scopes
-  user_object_id                       = azuread_user.this.object_id
-}
-
 output "tenant_id" {
   value = data.azuread_client_config.current.tenant_id
 }

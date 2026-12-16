@@ -4,6 +4,20 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 
+export interface OidcApp {
+  name: string;
+  clientId: string;
+  authorizationEndpoint: string;
+  scope: string;
+  oidcDebuggerUrl: string;
+}
+
+/** Stage 21 AppRolePim app; null when Stage 21 was not applied when the TAP was issued. */
+export interface PimApp extends OidcApp {
+  servicePrincipalObjectId: string;
+  eligibleGroupId: string;
+}
+
 export interface WorkforceTapConfig {
   generatedAt: string;
   tenantId: string;
@@ -20,13 +34,8 @@ export interface WorkforceTapConfig {
     isUsableOnce: boolean;
     usedAt: string | null;
   };
-  app: {
-    name: string;
-    clientId: string;
-    authorizationEndpoint: string;
-    scope: string;
-    oidcDebuggerUrl: string;
-  };
+  app: OidcApp;
+  pimApp?: PimApp | null;
 }
 
 export type TapConfigResult =
@@ -83,13 +92,13 @@ export function markTapUsed(config: WorkforceTapConfig, when: Date = new Date())
  * Same format as the sso_app module output `oidc_debugger_link` and
  * doc/external-05/New-SpaConfigBase64.ps1: <debugger>?data=<url-encoded base64 JSON>.
  */
-export function buildOidcDebuggerLink(config: WorkforceTapConfig): string {
+export function buildOidcDebuggerLink(config: WorkforceTapConfig, app: OidcApp = config.app): string {
   const json = JSON.stringify({
-    name: config.app.name,
-    authorizationEndpoint: config.app.authorizationEndpoint,
-    clientId: config.app.clientId,
-    scope: config.app.scope,
+    name: app.name,
+    authorizationEndpoint: app.authorizationEndpoint,
+    clientId: app.clientId,
+    scope: app.scope,
   });
   const base64 = Buffer.from(json, 'utf8').toString('base64');
-  return `${config.app.oidcDebuggerUrl.replace(/\/+$/, '')}?data=${encodeURIComponent(base64)}`;
+  return `${app.oidcDebuggerUrl.replace(/\/+$/, '')}?data=${encodeURIComponent(base64)}`;
 }

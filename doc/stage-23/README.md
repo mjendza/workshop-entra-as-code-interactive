@@ -202,6 +202,12 @@ terraform output -raw resource_policy_group_owners_policy_source > $env:TEMP\sta
 ../scripts/stage-23/Test-GroupOwnersPolicy.ps1 -TenantId <tenant-id> -PolicySourceFile $env:TEMP\stage23.rego
 ```
 
+To run it as the Terraform SP instead of signing in, add `-AuthMode TerraformSp`. It reads `ARM_CLIENT_ID` / `ARM_CLIENT_SECRET` / `ARM_TENANT_ID` from the environment or `workforce/.env` (`op://` references are resolved with `op read`, see [Terraform credentials from 1Password](../notes/README.md#terraform-credentials-from-1password)), and `-TenantId` defaults to `ARM_TENANT_ID`. The SP needs the Microsoft Graph **application** permission `ResourcePolicyEvaluation.Read.All` with admin consent:
+
+```powershell
+../scripts/stage-23/Test-GroupOwnersPolicy.ps1 -AuthMode TerraformSp -PolicySourceFile $env:TEMP\stage23.rego
+```
+
 Expected output:
 
 ```text

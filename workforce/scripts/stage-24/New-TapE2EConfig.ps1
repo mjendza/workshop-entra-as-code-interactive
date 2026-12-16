@@ -8,6 +8,8 @@
          tap_e2e_tenant_id, tap_e2e_user_principal_name, tap_e2e_user_object_id,
          tap_e2e_group_id, oidc_debugger_client_id
        Every value can be overridden with a parameter.
+       Optional (Stage 21, for the app role PIM test): app_role_pim_client_id,
+       app_role_pim_service_principal_object_id, app_role_pim_eligible_group_id.
     2. Connects to Microsoft Graph (-AuthMode):
          Auto (default)  TerraformSp when its credentials are available, otherwise Interactive.
          TerraformSp     App-only as the workshop Terraform SP, with the same credentials as
@@ -26,6 +28,7 @@
     3. Makes sure the user is in scope of the TAP policy (Stage 19): the policy is enabled,
        includeTargets contains all_users or a group the user is a member of, and no
        excludeTargets group contains the user. Fails otherwise.
+       With Stage 21 applied it also warns when the user is not in the AppRolePim Eligible group.
     4. Deletes the user's existing TAP (a user holds one at a time) and creates a new one.
     5. Writes tests/playwright/.auth/workforce-tap.json (git-ignored - it holds the pass).
 
@@ -33,6 +36,7 @@
       UserAuthenticationMethod.ReadWrite.All  create/delete the TAP
       Policy.Read.All                         read the TAP policy
       GroupMember.Read.All                    checkMemberGroups for the scope check
+      Application.Read.All                    (Stage 21 only) display name of the AppRolePim app
     A delegated caller also needs the Authentication Administrator role (or higher).
 
 .EXAMPLE
@@ -61,6 +65,13 @@ param(
     [string] $AppName = 'OidcDebugger SSO (Stage 1)',
     [string] $Scope = 'openid profile offline_access',
     [string] $OidcDebuggerUrl = 'https://tenant.factorlabs.pl/oidcdebugger',
+
+    # Stage 21 AppRolePim app (optional; the stage-21 test skips without it).
+    [string] $PimClientId,
+    [string] $PimServicePrincipalId,
+    [string] $PimEligibleGroupId,
+    # Display name shown in PIM -> App Roles (Preview). Not set = read from Graph.
+    [string] $PimAppName,
 
     # Not set = the policy default (Stage 19 default_lifetime_in_minutes).
     [ValidateRange(10, 43200)]
@@ -124,6 +135,16 @@ $UserObjectId      = Resolve-Value $UserObjectId      'tap_e2e_user_object_id'  
 $GroupId           = Resolve-Value $GroupId           'tap_e2e_group_id'            'GroupId'
 $ClientId          = Resolve-Value $ClientId          'oidc_debugger_client_id'     'ClientId'
 
+function Resolve-Optional([string] $current, [string] $outputName) {
+    if (-not [string]::IsNullOrWhiteSpace($current)) { return $current }
+    if ($tf -and $tf.PSObject.Properties[$outputName]) { return [string] $tf.$outputName.value }
+    return $null
+}
+
+$PimClientId           = Resolve-Optional $PimClientId           'app_role_pim_client_id'
+$PimServicePrincipalId = Resolve-Optional $PimServicePrincipalId 'app_role_pim_service_principal_object_id'
+$PimEligibleGroupId    = Resolve-Optional $PimEligibleGroupId    'app_role_pim_eligible_group_id'
+
 # --- Connect --------------------------------------------------------------------------------
 if (-not (Get-Module -ListAvailable -Name Microsoft.Graph.Authentication)) {
     throw 'Install-Module Microsoft.Graph.Authentication -Scope CurrentUser'
@@ -167,6 +188,7 @@ switch ($AuthMode) {
     }
     'Interactive' {
         $scopes = @('UserAuthenticationMethod.ReadWrite.All', 'Policy.Read.All', 'GroupMember.Read.All')
+        if ($PimClientId -and -not $PimAppName) { $scopes += 'Application.Read.All' }
         $ctx = Get-MgContext
         if (-not $ctx -or $ctx.TenantId -ne $TenantId -or ($ctx.AuthType -eq 'Delegated' -and @($scopes | Where-Object { $ctx.Scopes -notcontains $_ }).Count -gt 0)) {
             Connect-MgGraph -TenantId $TenantId -Scopes $scopes -NoWelcome
@@ -185,7 +207,7 @@ try {
 
     $includeIds = @($policy.includeTargets | ForEach-Object { $_.id })
     $excludeIds = @($policy.excludeTargets | Where-Object { $_.targetType -eq 'group' } | ForEach-Object { $_.id })
-    $groupIdsToCheck = @(@($includeIds) + @($excludeIds) + @($GroupId) | Where-Object { $_ -and $_ -ne 'all_users' } | Select-Object -Unique)
+    $groupIdsToCheck = @(@($includeIds) + @($excludeIds) + @($GroupId) + @($PimEligibleGroupId) | Where-Object { $_ -and $_ -ne 'all_users' } | Select-Object -Unique)
 
     # checkMemberGroups is transitive and accepts up to 20 ids per call.
     $memberOf = @()
@@ -209,6 +231,35 @@ try {
                "Set Stage 19 include_target_group_id = module.TapE2E_User.group_id ($GroupId) or 'all_users' and apply.")
     }
     Write-Host "TAP policy: enabled, user in scope via $includedBy" -ForegroundColor Green
+
+    # --- Stage 21 AppRolePim app (optional) ----------------------------------------------------------
+    $pimApp = $null
+    if ($PimClientId) {
+        if ($PimEligibleGroupId -and $memberOf -notcontains $PimEligibleGroupId) {
+            Write-Warning ("The user is not a member of the Stage 21 Eligible group $PimEligibleGroupId. " +
+                "Set eligible_member_object_ids = [module.TapE2E_User.user_object_id] in module AppRolePim, or make the PIM assignments to the user directly.")
+        }
+        if (-not $PimAppName -or -not $PimServicePrincipalId) {
+            try {
+                $sp = Invoke-MgGraphRequest -Method GET -Uri "https://graph.microsoft.com/v1.0/servicePrincipals(appId='$PimClientId')?`$select=id,displayName"
+                if (-not $PimAppName) { $PimAppName = $sp.displayName }
+                if (-not $PimServicePrincipalId) { $PimServicePrincipalId = $sp.id }
+            }
+            catch {
+                Write-Warning "Could not read the AppRolePim service principal ($($_.Exception.Message)). Pass -PimAppName or set STAGE21_APP_NAME for the test."
+            }
+        }
+        $pimApp = [ordered] @{
+            name                     = $PimAppName
+            clientId                 = $PimClientId
+            authorizationEndpoint    = "https://login.microsoftonline.com/$TenantId/oauth2/v2.0/authorize"
+            scope                    = 'openid profile'
+            oidcDebuggerUrl          = $OidcDebuggerUrl
+            servicePrincipalObjectId = $PimServicePrincipalId
+            eligibleGroupId          = $PimEligibleGroupId
+        }
+        Write-Host "Stage 21 AppRolePim app: $PimAppName ($PimClientId)" -ForegroundColor Green
+    }
 
     # --- Issue the TAP -------------------------------------------------------------------------------
     $tapUri = "https://graph.microsoft.com/v1.0/users/$UserObjectId/authentication/temporaryAccessPassMethods"
@@ -258,6 +309,7 @@ try {
             scope                 = $Scope
             oidcDebuggerUrl       = $OidcDebuggerUrl
         }
+        pimApp      = $pimApp
     }
 
     $outDir = Split-Path -Parent $OutputPath

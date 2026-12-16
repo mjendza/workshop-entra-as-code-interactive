@@ -28,8 +28,13 @@ npm run test:stage-04                     (Playwright, Node.js)
 | Spec | Stage | Proves |
 |------|-------|--------|
 | `tests/workforce/stage-04.conditional-access.spec.ts` | [4](../../doc/stage-04/README.md) | The Stage 24 TAP user signs in to the Stage 1 OidcDebugger SSO app. `STAGE04_EXPECT=allowed` (default): ID token for the app, tenant and user, and no `FAIL` in the debugger's checks. `STAGE04_EXPECT=blocked`: the Stage 4 policy stops the sign-in with `AADSTS53003`. |
+| `tests/workforce/stage-21.app-role-pim.spec.ts` | [21](../../doc/stage-21/README.md) | One browser session, one TAP, three serial tests on the Stage 21 AppRolePim app: (1) the ID token has the active role (`reader`) but not the eligible one (`admin`); (2) the Entra admin center → PIM → App Roles (Preview) → My roles lists `admin` as eligible, the test activates it with a reason and waits for **Activated**; (3) a new token, through SSO (no second TAP), has `reader` and `admin`. |
 
-The test **skips** (with the reason) when the config file is missing, the TAP expired, or a one-time TAP was already used.
+The tests **skip** (with the reason) when the config file is missing, the TAP expired, or a one-time TAP was already used. The Stage 21 test also skips when the config has no AppRolePim app.
+
+Stage 21 setup for the TAP user: `eligible_member_object_ids = [module.TapE2E_User.user_object_id]` in module `AppRolePim`, `app_role_pim = module.AppRolePim.client_id` in `consent_clients` of module `TapE2E_User`, an eligible `admin` assignment in PIM without approval. Then `npm run e2e:stage-21`. The activation stays until its end time; deactivate it in PIM (after 5 minutes) before the next run.
+
+PIM for app roles has no public API in the preview, so the test drives the portal UI (`pages/PimAppRolesPage.ts`). If the menu navigation breaks, open the application's PIM blade by hand and set `STAGE21_PIM_URL` to its URL.
 
 ## Project structure
 
@@ -42,9 +47,11 @@ tests/playwright/
 ├── pages/
 │   ├── IPageBase.ts
 │   ├── OidcDebuggerPage.ts      # tenant.factorlabs.pl/oidcdebugger form + callback
-│   └── EntraSignInPage.ts       # login.microsoftonline.com: UPN -> TAP -> interstitials
+│   ├── EntraSignInPage.ts       # login.microsoftonline.com: UPN -> TAP -> interstitials, or SSO (account picker)
+│   └── PimAppRolesPage.ts       # entra.microsoft.com: PIM -> App Roles (Preview) -> My roles -> Activate
 ├── tests/workforce/
-│   └── stage-04.conditional-access.spec.ts
+│   ├── stage-04.conditional-access.spec.ts
+│   └── stage-21.app-role-pim.spec.ts
 ├── playwright.config.ts         # 1 worker, no retries (a retry would reuse a consumed TAP)
 ├── .env.example
 └── package.json
@@ -62,6 +69,8 @@ npm run tap -- -AuthMode Interactive
 npm run test:stage-04            # expect the sign-in to be allowed
 npm run test:stage-04:blocked    # expect the Stage 4 block (AADSTS53003)
 npm run e2e:stage-04             # new TAP + test in one go
+npm run test:stage-21            # app role PIM: active + eligible, activate (needs Stage 21)
+npm run e2e:stage-21             # new TAP + Stage 21 test
 npm run test:headed              # watch the browser
 npm run test:report              # open the HTML report
 npm run typecheck
@@ -75,6 +84,12 @@ Copy `.env.example` to `.env` (git-ignored). All values are optional.
 |----------|---------|---------|
 | `TAP_CONFIG_PATH` | `.auth/workforce-tap.json` | Config file written by the TAP script |
 | `STAGE04_EXPECT` | `allowed` | `allowed` or `blocked`: the Stage 4 result expected for this runner's location |
+| `STAGE21_ACTIVE_ROLE` | `reader` | Stage 21: role with the standing (active) assignment |
+| `STAGE21_ELIGIBLE_ROLE` | `admin` | Stage 21: role with the PIM eligible assignment, activated by the test |
+| `STAGE21_JUSTIFICATION` | `Workshop Stage 21 - ...` | Stage 21: activation reason |
+| `STAGE21_TOKEN_ATTEMPTS` | `4` | Stage 21: new tokens requested (30 s apart) until the activated role shows up |
+| `STAGE21_CLIENT_ID` / `STAGE21_APP_NAME` | from the config | Stage 21: AppRolePim client ID / display name (when Stage 21 was applied after `npm run tap`) |
+| `STAGE21_PIM_URL` | PIM Quick start | Stage 21: URL of the application's PIM blade, skips the menu navigation |
 | `HEADLESS` | `true` | `false` shows the browser |
 
 `.auth/workforce-tap.json` (written by the script):
@@ -91,8 +106,19 @@ Copy `.env.example` to `.env` (git-ignored). All values are optional.
     "authorizationEndpoint": "https://login.microsoftonline.com/<tenant id>/oauth2/v2.0/authorize",
     "scope": "openid profile offline_access",
     "oidcDebuggerUrl": "https://tenant.factorlabs.pl/oidcdebugger"
+  },
+  "pimApp": {
+    "name": "TF.Workshop.<name>-AppRolePim.Application",
+    "clientId": "<Stage 21 client id>",
+    "authorizationEndpoint": "https://login.microsoftonline.com/<tenant id>/oauth2/v2.0/authorize",
+    "scope": "openid profile",
+    "oidcDebuggerUrl": "https://tenant.factorlabs.pl/oidcdebugger",
+    "servicePrincipalObjectId": "<id>",
+    "eligibleGroupId": "<id>"
   }
 }
+
+`pimApp` is `null` when Stage 21 wasn't applied.
 ```
 
 The report never contains the pass or a raw token, only the decoded ID token claims.
