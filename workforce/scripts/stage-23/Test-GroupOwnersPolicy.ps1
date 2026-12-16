@@ -63,7 +63,7 @@ if (-not $policy) { throw 'No policy source. Run terraform apply first, or pass 
 
 if ($AuthMode -eq 'TerraformSp') {
     # Same .env loading and op:// resolution as the workforce validation tests.
-    . (Join-Path $PSScriptRoot '..\..\tests\validation\workforce\WorkforceValidation.ps1')
+    . (Join-Path $PSScriptRoot '..\validation\WorkforceValidation.ps1')
     Import-WorkforceValidationEnv -Path $EnvFile
 
     if (-not $env:ARM_CLIENT_ID -or -not $env:ARM_CLIENT_SECRET) {
