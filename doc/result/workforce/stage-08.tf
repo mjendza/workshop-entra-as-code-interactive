@@ -10,11 +10,12 @@ module "EntraAgent" {
 
 
   deployment_env_name = var.deployment_env_name
-  business_name       = "${var.deployment_unique_name}-MyAgent"
+  business_name       = "${var.deployment_unique_name}-TenantAuditor"
   sponsor_user_id     = "MY_USER_OBJECT_ID_HERE"
   oauth2_scope_id     = "55e4ca81-5ef2-475e-9806-b84f0af78e32"
   graph_permissions = [
-    "9a5d68dd-52b0-4cc2-bd40-abcf44ac3a30"
+    "a154be20-db9c-4678-8ab7-66f6cc099a59", # User.Read.All (delegated)
+    "c79f8feb-a9db-4090-85f9-90d820caa0eb"  # Application.Read.All (delegated)
   ]
   create_agent_user     = true
   agent_user_upn_domain = "my.entra.id.domain.here"
