@@ -65,8 +65,10 @@ variable "start_provisioning" {
 locals {
   # "Application you're developing" - the non-gallery (custom) application template
   non_gallery_template_id = "8adf8e6e-67b2-4cf2-a259-e3dc5476c621"
+
   # Graph synchronization template id for a custom SCIM 2.0 provisioning app
   scim_template_id = "scim"
+
   # "User" default access app role (non-gallery apps have no custom roles)
   default_access_role_id = "00000000-0000-0000-0000-000000000000"
 }
