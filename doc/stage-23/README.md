@@ -295,4 +295,4 @@ The definition `tfWorkshopAppDeleteRequiresTag` and the assignment `tfWorkshopAp
 > **Report Issues:** Did you encounter a bug or hold a question? [Report your issue here](https://github.com/mjendza/workshop-entra-as-code-interactive/issues).
 
 ---
-**Navigation:** [← Previous: Stage 22](../stage-22/README.md) | [Next → Stage Cleanup](../stage-cleanup/README.md)
+**Navigation:** [← Previous: Stage 22](../stage-22/README.md) | [Next → Stage 25: SCIM to App Provisioning](../stage-25/README.md)

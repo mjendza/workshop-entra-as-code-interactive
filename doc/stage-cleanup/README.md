@@ -25,6 +25,9 @@ Upon triggering a structural `terraform destroy`, the **tenant-level authorizati
 ### Resource Policy (Stage 23)
 While the [Stage 23](../stage-23/README.md) assignment is enforced, `terraform destroy` fails for every app registration without the `deprecated` tag. Before you destroy, set `assignment_enabled = false` in the `Tenant_ResourcePolicy_AppDelete` module, run `terraform apply`, and wait 10 minutes for the change to propagate.
 
+### SCIM Provisioning (Stage 25)
+Deleting the app doesn't remove accounts already created at the SCIM endpoint. Set `assigned_principal_object_ids = []`, run `terraform apply`, and wait one provisioning cycle before you run `terraform destroy`. See [Stage 25](../stage-25/README.md).
+
 ### Validation Framework Map Target Value Mapped Objective Confirm Expected Outputs Expected Configure Configuration Secure Identify Confirm Verification Checked Evaluates Safe Evaluate Check Logic
 
 Following the execution of programmatic structural disassembly metrics exactly mapping check securely constraints bounds map validations exactly setup target:
