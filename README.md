@@ -156,6 +156,7 @@ Path 1 uses the dedicated [`workforce/`](workforce/) Terraform root (one file pe
 | [22](doc/stage-22) | **App Audience Restrictions** | Use the tenant-wide app management policy to block app registrations that accept personal Microsoft accounts, with an option to block multitenant apps. | Sandbox / Dev Tenant |
 | [23](doc/stage-23) | **Resource Policy - Group Owners (Preview)** | Write a custom Rego resource policy that blocks creating groups unless they get at least two user owners, using a privileged-read app and `fetchAsPolicy()`. | ID Governance, Sandbox / Dev Tenant |
 | [24](doc/stage-24) | **TAP Test User + Playwright E2E** | Create a test user and group with Terraform, issue a Temporary Access Pass with PowerShell, and sign the user in with a Playwright (Node.js) browser test through the OIDC debugger to assert the Stage 4 Conditional Access policy. | Entra ID P1, Node.js, Stages 1/4/19 |
+| [25](doc/stage-25) | **SCIM to App Provisioning** | Create a non-gallery app and provision assigned users to a SCIM 2.0 endpoint with the Graph synchronization API and Terraform. | Entra ID P1, SCIM endpoint |
 
 #### Phase 7: Disassembly & Bonus
 | Stage | Title | Description | Requirements |
@@ -310,6 +311,7 @@ terraform destroy
 | **v3.2** | 2026.12.13 | **Stage 23** now requires at least two user owners when a group is created (replaces the `deprecated` tag before app deletion policy). |
 | **v3.1** | 2026.12.13 | Added **Stage 24** (TAP test user + Playwright E2E browser tests, starting with Stage 4). Stage 1 also registers the https://tenant.factorlabs.pl/oidcdebugger SPA redirect URI. |
 | **v3.0** | 2026.12.10 | Big refactor for Workforce path and module structure. Inicial version for GitHub Pages documentation. |
+| **v3.1** | 2026.12.16 | Added **Stage 25** (SCIM to App Provisioning). Stage 24 is reserved for later. |
 | **v2.4** | 2026.12.08 | Added **Stage 23** (Resource Policy - require the `deprecated` tag before an app registration can be deleted, preview). |
 | **v2.3** | 2026.12.03 | Added **Stage 22** (App Audience Restrictions - block personal Microsoft account apps with the app management policy). |
 | **v2.2** | 2026.11.22 | Added **Stage 21** (Entra ID App Role PIM - just-in-time app roles, preview). |

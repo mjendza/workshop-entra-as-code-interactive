@@ -43,6 +43,12 @@ mock_provider "azuread" {
       client_id = "66666666-6666-6666-6666-666666666666"
     }
   }
+  mock_resource "azuread_user" {
+    defaults = {
+      id        = "/users/99999999-9999-9999-9999-999999999999"
+      object_id = "99999999-9999-9999-9999-999999999999"
+    }
+  }
   mock_resource "azuread_group" {
     defaults = {
       id        = "/groups/88888888-8888-8888-8888-888888888888"
@@ -59,6 +65,8 @@ variables {
   deployment_unique_name              = "CiTest"
   high_assurance_pilot_user_ids       = ["aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"]
   high_assurance_break_glass_user_ids = ["bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb"]
+  # Stage 25 (final variant): fake token, the mocked msgraph provider never sends it
+  scim_secret_token = "ci-test-token"
 }
 
 run "plan" {
