@@ -7,11 +7,6 @@
 [![Interactive Tracking](https://img.shields.io/badge/Mode-Interactive%20GitHub%20Issues-brightgreen?style=flat-square&logo=github)](https://github.com/mjendza/workshop-entra-as-code-interactive)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg?style=flat-square)](LICENSE.md)
 
----
-
-<p align="center">
-  <img src="doc/workshop-overview.svg" alt="Microsoft Entra as Code Workshop - 3 Independent Paths: Workforce, External ID, Verified ID" width="100%" />
-</p>
 
 ---
 
