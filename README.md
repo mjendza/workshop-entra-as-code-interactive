@@ -21,7 +21,7 @@ Welcome to the **Microsoft Entra as Code Workshop** — your hands-on, end-to-en
 
 Whether you are securing enterprise employee identities, building modern customer authentication flows into mobile and web apps, or issuing decentralized Verifiable Credentials, this repository is designed as **three completely independent, self-contained workshop tracks**:
 
-1. 🏢 **[Path 1: Microsoft Entra ID (Workforce Tenant)](#path-1-workforce-tenant-stages-0--23)** — 24 stages covering enterprise single sign-on, workload identity federation, conditional access, privileged identity management (PIM), tenant hardening, security baseline testing (Maester, ZTA, Lokka MCP), certificate-based auth, secret monitoring, Temporary Access Pass (TAP), high-assurance Verified ID step-up, just-in-time app roles (App Role PIM), app audience restrictions, and custom Rego resource policies.
+1. 🏢 **[Path 1: Microsoft Entra ID (Workforce Tenant)](#path-1-workforce-tenant-stages-0--25)** — 26 stages covering enterprise single sign-on, workload identity federation, conditional access, privileged identity management (PIM), tenant hardening, security baseline testing (Maester, ZTA, Lokka MCP), certificate-based auth, secret monitoring, Temporary Access Pass (TAP), high-assurance Verified ID step-up, just-in-time app roles (App Role PIM), app audience restrictions, and custom Rego resource policies.
 2. 👥 **[Path 2: Microsoft Entra External ID (Customer / CIAM Tenant)](#path-2-external-id-ciam-tenant)** — 3 stages focusing on customer-facing identity in a dedicated CIAM tenant: Native Authentication API (email + password), automated Pester test verification, and single sign-on for a Single Page Application (SPA) + backend API with dedicated user flows.
 3. 🪪 **[Path 3: Microsoft Entra Verified ID (Decentralized Identity)](#path-3-verified-id)** — 2 stages covering tenant-level DID authority onboarding, Azure Key Vault signing keys, and declarative issuance of W3C Verifiable Credential contracts via the custom `mjendza/verifiedid` Terraform provider.
 
@@ -34,7 +34,7 @@ Whether you are securing enterprise employee identities, building modern custome
 
 | Track | Target Tenant | Stages | What You Will Learn | Who It Is For |
 |---|---|---|---|---|
-| 🏢 **Path 1: Workforce** | Microsoft Entra ID (Enterprise) | **00 – 23** + Cleanup | App registrations, Service Principals, Workload Identity Federation, Conditional Access, PIM, Tenant Hardening, Maester, EntraExporter, Drift detection, Lokka MCP, Cert Auth, TAP policy, High Assurance step-up, App Role PIM, App management policy, Resource policy (Rego) | Cloud Engineers, Identity Architects, SecOps, DevOps |
+| 🏢 **Path 1: Workforce** | Microsoft Entra ID (Enterprise) | **00 – 25** + Cleanup | App registrations, Service Principals, Workload Identity Federation, Conditional Access, PIM, Tenant Hardening, Maester, EntraExporter, Drift detection, Lokka MCP, Cert Auth, TAP policy, High Assurance step-up, App Role PIM, App management policy, Resource policy (Rego) | Cloud Engineers, Identity Architects, SecOps, DevOps |
 | 👥 **Path 2: External ID** | Entra External ID (CIAM) | **Ext-00 – 02** | Dedicated `external_tenant/` root, Native Authentication API (headless email/password), Pester test automation, Customer SPA + API SSO, dedicated sign-up/sign-in user flows | App Developers, CIAM Engineers, Product Teams |
 | 🪪 **Path 3: Verified ID** | Entra ID + Azure Subscription | **VC-00 – 01** | Tenant DID authority onboarding, Azure Key Vault DID signing keys, W3C Verifiable Credential contracts via `mjendza/verifiedid` provider | Trust Architects, Decentralized Identity & Security Engineers |
 
@@ -104,51 +104,32 @@ Before executing Terraform commands against your tenant, please review these key
 
 ## 🗺️ Detailed Roadmaps
 
-### Path 1: Workforce Tenant (Stages 0 – 23)
+### Path 1: Workforce Tenant (Stages 0 – 25)
 
 Path 1 uses the dedicated [`workforce/`](workforce/) Terraform root (one file per stage `workforce/stage-NN.tf` + `workforce/vc-01.tf`, plus `workforce/variables.tf`, `workforce/provider.tf`, `workforce/modules/`; final per-stage solutions in [`doc/result/workforce/`](doc/result/workforce/)) and manages core enterprise identity, access governance, and security posture in a standard Microsoft Entra ID tenant.
 
-#### Phase 1: Foundations & Identities (Stages 00 – 03)
+> Every stage is independent and self-contained: start anywhere, in any order (check each stage's requirements).
+
 | Stage | Title | Description | Requirements |
 |:---:|---|---|---|
 | [00](doc/stage-00) | **Prerequisites** | Create the bootstrapping Service Principal and secret in Azure Portal with minimal required permissions. Retrieve tenant credentials. | Global Admin |
 | [01](doc/stage-01) | **SSO Application** | Automate the deployment of an App Registration configured for Single Sign-On with OIDC Debugger. Inspect token claims. | - |
 | [02](doc/stage-02) | **Service Principal** | Provision a backend Service Principal with programmatic credential management in Terraform. | - |
 | [03](doc/stage-03) | **Workload Identity Federation** | Configure passwordless Service Principal authentication using OIDC Federated Identity Credentials for external systems. | - |
-
-#### Phase 2: Access Governance & Zero Trust (Stages 04 – 06)
-| Stage | Title | Description | Requirements |
-|:---:|---|---|---|
 | [04](doc/stage-04) | **Conditional Access** | Automate Conditional Access policy deployment scoped to the SSO application with network and location boundary controls. Last step (Preview): tenant-wide Global Exclusions (Account onboarding and recovery). | Entra ID P1, Security Defaults disabled |
 | [05](doc/stage-05) | **Access Package** | Provision Entra ID Entitlement Management Access Packages for structured, auditable self-service onboarding. | Entra ID P2 |
 | [06](doc/stage-06) | **Privileged Identity Management (PIM)** | Enforce just-in-time, eligible role assignments instead of permanent standing administrative privileges. | Entra ID P2 |
-
-#### Phase 3: Tenant Hardening & Modern Identities (Stages 07 – 08)
-| Stage | Title | Description | Requirements |
-|:---:|---|---|---|
 | [07](doc/stage-07) | **Tenant Security Hardening** | Restrict guest invitations, standard user app creation, and security group creation using the `microsoft/msgraph` provider. | Sandbox / Dev Tenant |
 | [08](doc/stage-08) | **Entra Agent Identity** | Deploy an Agent Identity Blueprint, Blueprint Principal, and Agent Identity using Microsoft Graph v1.0 endpoints (optional Agent User is still preview). | Dev Tenant |
-
-#### Phase 4: Security Posture, Baselines & AI Operations (Stages 09 – 13)
-| Stage | Title | Description | Requirements |
-|:---:|---|---|---|
 | [09](doc/stage-09) | **Maester Security Tests** | Provision a dedicated Service Principal and execute automated Maester PowerShell test suites against Microsoft security baselines. | - |
 | [10](doc/stage-10) | **EntraExporter** | Export your entire tenant's configuration to version-controlled JSON snapshots for auditing and disaster recovery. | - |
 | [11](doc/stage-11) | **Zero Trust Assessment** | Automate provisioning for Zero Trust Assessment (ZTA) tool to audit maturity across identity pillars. | - |
 | [12](doc/stage-12) | **Configuration Drift (Diff)** | Combine Maester and EntraExporter into a continuous drift-detection workflow to catch out-of-band portal changes. | - |
 | [13](doc/stage-13) | **Lokka MCP** | Provision an MCP-enabled Service Principal to explore, query, and manage Entra ID using natural language in VS Code & NanoBot. | - |
-
-#### Phase 5: Application Security & Automation (Stages 14 – 17)
-| Stage | Title | Description | Requirements |
-|:---:|---|---|---|
 | [14](doc/stage-14) | **SPA SSO** | Configure a Single Page Application (SPA) with PKCE redirect URIs, custom API scopes, and identifier URIs. | - |
 | [15](doc/stage-15) | **Application Roles (App Roles)** | Define custom application roles for role-based access control (RBAC) and verify token role claims. | - |
 | [16](doc/stage-16) | **Certificate-Based Authentication** | Transition Service Principals from shared secrets to X.509 certificate authentication for elevated security. | OpenSSL / Cert |
 | [17](doc/stage-17) | **CI/CD Automation Pipelines** | Automate Terraform plans, applies, and Maester compliance tests inside GitHub Actions pipelines. | GitHub Repo |
-
-#### Phase 6: Advanced Operations & High Assurance (Stages 18 – 24)
-| Stage | Title | Description | Requirements |
-|:---:|---|---|---|
 | [18](doc/stage-18) | **Multitenant Secret Monitoring** | Centralize credential and secret expiration tracking across multiple Entra ID tenants using workload federation. | GitHub Repo |
 | [19](doc/stage-19) | **Temporary Access Pass (TAP)** | Manage the tenant-wide Authentication Methods policy to issue expiring passcodes for passwordless bootstrapping. | Sandbox / Dev Tenant |
 | [20](doc/stage-20) | **High Assurance - Verified ID with CA (Preview)** | Require users to present a Verified ID (W3C Verifiable Credential) via Conditional Access to access sensitive applications. | Entra ID P1, Verified ID (VC-00) |
@@ -157,10 +138,6 @@ Path 1 uses the dedicated [`workforce/`](workforce/) Terraform root (one file pe
 | [23](doc/stage-23) | **Resource Policy - Group Owners (Preview)** | Write a custom Rego resource policy that blocks creating groups unless they get at least two user owners, using a privileged-read app and `fetchAsPolicy()`. | ID Governance, Sandbox / Dev Tenant |
 | [24](doc/stage-24) | **TAP Test User + Playwright E2E** | Create a test user and group with Terraform, issue a Temporary Access Pass with PowerShell, and sign the user in with a Playwright (Node.js) browser test through the OIDC debugger to assert the Stage 4 Conditional Access policy. | Entra ID P1, Node.js, Stages 1/4/19 |
 | [25](doc/stage-25) | **SCIM to App Provisioning** | Create a non-gallery app and provision assigned users to a SCIM 2.0 endpoint with the Graph synchronization API and Terraform. | Entra ID P1, SCIM endpoint |
-
-#### Phase 7: Disassembly & Bonus
-| Stage | Title | Description | Requirements |
-|:---:|---|---|---|
 | [Cleanup](doc/stage-cleanup) | **Architecture Disassembly** | Execute structured `terraform destroy` to tear down workshop resources and restore baseline tenant policies. | - |
 | [Next Steps](doc/stage-next) | **Bonus: Enterprise Scale** | Guidelines for remote state backends (Azure Blob), Spacelift.io orchestration, and production pipeline patterns. | - |
 
