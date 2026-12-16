@@ -29,7 +29,7 @@ The [Stage 23](../stage-23/README.md) policy only targets group creation, so `te
 If you scoped the Stage 19 TAP policy to the [Stage 24](../stage-24/README.md) group, set `include_target_group_id` back to `all_users` and apply before you destroy the group. Delete `tests/playwright/.auth/`, which holds the last Temporary Access Pass.
 
 ### SCIM Provisioning (Stage 25)
-Deleting the app doesn't remove accounts already created at the SCIM endpoint. Set `assigned_principal_object_ids = []`, run `terraform apply`, and wait one provisioning cycle before you run `terraform destroy`. See [Stage 25](../stage-25/README.md).
+Deleting the app doesn't remove accounts already created at the SCIM endpoint. Set `create_test_user = false` (removes the user and its group membership), run `terraform apply`, and wait one provisioning cycle before you run `terraform destroy`. See [Stage 25](../stage-25/README.md).
 
 ### Validation Framework Map Target Value Mapped Objective Confirm Expected Outputs Expected Configure Configuration Secure Identify Confirm Verification Checked Evaluates Safe Evaluate Check Logic
 

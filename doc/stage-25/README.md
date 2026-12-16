@@ -1,6 +1,6 @@
 # Stage 25: SCIM to App Provisioning
 
-> ⚠️ **Important Warning:** This stage creates real users in an external system. Entra ID sends `POST /Users` requests to `https://saml.factorlabs.pl/scim` for every user assigned to the app. Assign only test users. The SCIM bearer token ends up in the Terraform state, so keep the state private.
+> ⚠️ **Important Warning:** This stage creates real users in an external system. Entra ID sends `POST /Users` requests to `https://saml.factorlabs.pl/scim` for every user assigned to the app. Only the test user the module creates, plus any extra principals you list, are provisioned. The SCIM bearer token ends up in the Terraform state, so keep the state private.
 
 ## Rationale
 
@@ -20,7 +20,9 @@ The setup has four parts, and all four go through Microsoft Graph, so Terraform 
 1. An enterprise application from the **non-gallery** template.
 2. A `synchronization job` built from the `scim` template.
 3. Two **secrets** on the Service Principal: `BaseAddress` (the tenant URL) and `SecretToken` (the bearer token).
-4. Users assigned to the app. This is the default provisioning scope.
+4. A **group** with a test user in it, assigned to the app. Assigned users and groups are the default provisioning scope, and group assignment expands to the group's members.
+
+> ℹ️ **Group objects:** the default mappings also provision the group itself to `/Groups`, not only its members to `/Users`. If the endpoint has no `/Groups` route, disable **Provision Microsoft Entra ID Groups** under Provisioning → Mappings. The users are provisioned either way.
 
 > ℹ️ **Tenant URL:** the endpoint for this stage is `https://saml.factorlabs.pl/scim/Users`. Give Entra the **base** URL `https://saml.factorlabs.pl/scim`. Entra adds `/Users` (and `/Groups`) itself. If you put `/Users` in the base address, Entra calls `/scim/Users/Users`. The module's variable validation rejects a base URL that ends in `/Users` or `/Groups`.
 
@@ -47,9 +49,10 @@ The setup has four parts, and all four go through Microsoft Graph, so Terraform 
 - Add these Application permissions to your workshop Service Principal manually (App registrations → your SP → API permissions → Grant admin consent), like in Stage 0:
   - `Application.ReadWrite.All` (instantiate the template, create the app)
   - `Synchronization.ReadWrite.All` (job, secrets, start)
-  - `AppRoleAssignment.ReadWrite.All` (assign users)
+  - `AppRoleAssignment.ReadWrite.All` (assign the group)
+  - `User.ReadWrite.All`, `Group.ReadWrite.All` and `GroupMember.ReadWrite.All` (create the test user and group; the earlier stages usually grant these already)
 - A bearer token for `https://saml.factorlabs.pl/scim`. Get it from the endpoint owner and keep it out of Git.
-- The object ID of at least one **test user** (Entra ID → Users → Object ID).
+- No existing user or group needed: the module creates a test user and a group.
 - Providers `hashicorp/azuread` and `microsoft/msgraph` (the same as in the other stages).
 
 ## Implementation & Code
@@ -73,8 +76,7 @@ module "ScimProvisioning" {
   business_name     = "${var.deployment_unique_name}-Scim"
   scim_base_url     = "https://saml.factorlabs.pl/scim"
   scim_secret_token = var.scim_secret_token
-  # Paste your test user object IDs
-  assigned_principal_object_ids = ["00000000-0000-0000-0000-000000000000"]
+  create_test_user = true
   # false = review attribute mappings in the portal before the first cycle
   start_provisioning = true
 }
@@ -98,7 +100,8 @@ $env:TF_VAR_scim_secret_token = Read-Host "SCIM token"
 |----------|-----------|---------|
 | `azuread_application` with `template_id = 8adf8e6e-67b2-4cf2-a259-e3dc5476c621` | `POST /applicationTemplates/{id}/instantiate` | App and Service Principal from the non-gallery template |
 | `azuread_service_principal` (`use_existing = true`) | | Adopts the Service Principal the template created. `app_role_assignment_required = true` |
-| `azuread_app_role_assignment` | `POST /servicePrincipals/{id}/appRoleAssignedTo` | Puts the test users in provisioning scope |
+| `azuread_group`, `azuread_user`, `azuread_group_member` | `POST /groups`, `POST /users` | Test group with one cloud-only test user (`create_test_user = false` skips the user) |
+| `azuread_app_role_assignment` (group) | `POST /servicePrincipals/{id}/appRoleAssignedTo` | Assigns the **group** to the app: puts its members in provisioning scope (group assignment needs P1) |
 | `msgraph_resource.job` | `POST /servicePrincipals/{id}/synchronization/jobs` with `{"templateId":"scim"}` | The provisioning job |
 | `msgraph_resource_action.secrets` | `PUT /servicePrincipals/{id}/synchronization/secrets` | `BaseAddress` and `SecretToken` |
 | `msgraph_resource_action.start` | `POST .../jobs/{jobId}/start` | Starts the job |
@@ -147,11 +150,11 @@ Expect `state: Active`. If you set `start_provisioning = false`, the state is `N
 
 ### 4. Negative test: user not in scope
 
-Create or pick a user who is **not** assigned to the app. The logs show no entry for that user: the scope is *Sync only assigned users and groups*.
+Create or pick a user who is **not** in the group. The logs show no entry for that user: the scope is *Sync only assigned users and groups*.
 
 ## Cleanup / Revert
 
-`terraform destroy` deletes the app, the Service Principal and the job. Provisioned accounts at the endpoint are **not** removed by deleting the app. To deprovision them, unassign the users (set `assigned_principal_object_ids = []`), apply, and wait for one provisioning cycle before you destroy.
+`terraform destroy` deletes the app, the Service Principal and the job. Provisioned accounts at the endpoint are **not** removed by deleting the app. To deprovision them, remove the users from the group (set `create_test_user = false`), apply, and wait for one provisioning cycle before you destroy.
 
 If [Stage 23](../stage-23/README.md) is enforced, set `assignment_enabled = false` first, like in the [cleanup stage](../stage-cleanup/README.md).
 
@@ -181,8 +184,8 @@ Check that the user is assigned, the provisioning status is **On**, and read the
 - [ ] I passed the token with `TF_VAR_scim_secret_token`, not in a file.
 - [ ] I created `workforce/stage-25.tf` and ran `terraform apply`.
 - [ ] `validateCredentials` returned `204`.
-- [ ] A test user shows a successful **Create** in the provisioning logs.
-- [ ] I know how to deprovision users before destroying the app.
+- [ ] The test user from the group shows a successful **Create** in the provisioning logs.
+- [ ] I know how to deprovision users (remove them from the group) before destroying the app.
 - [ ] I am ready to proceed to the next stage.
 
 > **Tip:** Please mark all boxes above prior to closing out the issue!

@@ -13,8 +13,8 @@ module "ScimProvisioning" {
   # Entra appends /Users itself: https://saml.factorlabs.pl/scim/Users
   scim_base_url     = "https://saml.factorlabs.pl/scim"
   scim_secret_token = var.scim_secret_token
-  # Paste your test user object IDs, e.g. ["00000000-0000-0000-0000-000000000000"]
-  assigned_principal_object_ids = []
+  # Creates a test user + group; the group is assigned to the app
+  create_test_user = true
   # false = review attribute mappings in the portal before the first cycle
   start_provisioning = true
 }
@@ -33,4 +33,12 @@ output "scim_synchronization_job_id" {
 
 output "scim_users_endpoint" {
   value = module.ScimProvisioning.scim_users_endpoint
+}
+
+output "scim_group_object_id" {
+  value = module.ScimProvisioning.group_object_id
+}
+
+output "scim_test_user_principal_name" {
+  value = module.ScimProvisioning.test_user_principal_name
 }
