@@ -30,11 +30,11 @@
 
 .EXAMPLE
     cd workforce
-    ../scripts/stage-23/Test-GroupOwnersPolicy.ps1 -TenantId <tenant-id>
+    ./scripts/stage-23/Test-GroupOwnersPolicy.ps1 -TenantId <tenant-id>
 
 .EXAMPLE
     cd workforce
-    ../scripts/stage-23/Test-GroupOwnersPolicy.ps1 -AuthMode TerraformSp
+    ./scripts/stage-23/Test-GroupOwnersPolicy.ps1 -AuthMode TerraformSp
 #>
 param(
     # Required for Interactive; for TerraformSp it defaults to ARM_TENANT_ID.
@@ -57,9 +57,15 @@ if ($AuthMode -eq 'Interactive' -and -not $TenantId) { throw '-TenantId is requi
 if ($PolicySourceFile) {
     $policy = Get-Content -Raw -Path $PolicySourceFile
 } else {
-    $policy = (terraform output -raw resource_policy_group_owners_policy_source) -join "`n"
+    # -chdir: the output lives in the workforce state, whatever the current directory is.
+    $workforceDir = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
+    $policy = (terraform "-chdir=$workforceDir" output -raw resource_policy_group_owners_policy_source 2>$null) -join "`n"
+    if ($LASTEXITCODE -ne 0) { $policy = $null }
 }
-if (-not $policy) { throw 'No policy source. Run terraform apply first, or pass -PolicySourceFile.' }
+# Without the output, terraform prints a "No outputs found" warning to stdout and still exits 0.
+if (-not $policy -or $policy.TrimStart() -notmatch '^package\s') {
+    throw 'No policy source. Run terraform apply in workforce first (stage 23), or pass -PolicySourceFile.'
+}
 
 if ($AuthMode -eq 'TerraformSp') {
     # Same .env loading and op:// resolution as the workforce validation tests.
