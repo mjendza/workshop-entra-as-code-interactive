@@ -96,7 +96,7 @@ data "azuread_domains" "initial" {
 
 locals {
   upn_domain    = var.upn_domain != "" ? var.upn_domain : data.azuread_domains.initial.domains[0].domain_name
-  mail_nickname = lower(replace("${var.business_name}-scim", "/[^A-Za-z0-9.-]/", ""))
+  mail_nickname = lower(replace(var.business_name, "/[^A-Za-z0-9.-]/", ""))
 }
 
 resource "azuread_group" "this" {

@@ -31,7 +31,7 @@ The setup has four parts, and all four go through Microsoft Graph, so Terraform 
 ## Goals
 - Create a custom SCIM provisioning app from the non-gallery template with Terraform.
 - Create the synchronization job and store the tenant URL and secret token with the Microsoft Graph provisioning API.
-- Assign a user and watch the first provisioning cycle in the provisioning logs.
+- Provision the test user on demand and review the SCIM calls in the sandbox portal.
 
 ## Documentation & References
 - [Tutorial: Develop and plan provisioning for a SCIM endpoint](https://learn.microsoft.com/entra/identity/app-provisioning/use-scim-to-provision-users-and-groups)
@@ -142,13 +142,36 @@ az rest --method GET --url "https://graph.microsoft.com/v1.0/servicePrincipals/$
 
 Expect `state: Active`. If you set `start_provisioning = false`, the state is `NotRun`.
 
-### 3. Watch the first cycle
+### 3. Provision on demand
 
-1. Microsoft Entra admin center → Entra ID → Enterprise apps → `TF.Workshop.<name>-Scim.ScimApp` → **Provisioning**.
-2. Open **Provisioning logs**. The initial cycle takes up to 40 minutes. For a faster run use **Provision on demand** with the assigned test user.
-3. A successful row shows the action **Create** with the status **Success**. On the SCIM side you see `POST /scim/Users`.
+Don't wait for the first cycle (up to 40 minutes). Run provisioning for one user or group right now:
 
-### 4. Negative test: user not in scope
+1. Microsoft Entra admin center → Entra ID → Enterprise apps → `TF.Workshop.<name>-Scim.ScimApp` → **Provision on demand**.
+2. In **Select a user or group**, search for the test user (or the `ScimGroup` group; for a group you can pick 5 members at a time).
+3. Select **Provision**. Entra runs the steps (import, match, action) and shows the result for each.
+
+![Provision on demand in the Entra admin center](on-demand.png)
+
+> On demand only provisions users and groups that the regular cycle would also provision. A user who isn't in the assigned group is rejected.
+
+### 4. Review the result in the sandbox SCIM portal
+
+The workshop SCIM endpoint is a sandbox: the **SAML Tester Portal** at [saml.factorlabs.pl/ScimProvisioning](https://saml.factorlabs.pl/ScimProvisioning). It receives the SCIM calls from Entra and shows them as a live event log (auto-refresh every 5 seconds). It keeps events for **1 hour**.
+
+![SCIM sandbox event monitor](scim-sandbox.png)
+
+After the on-demand run you should see:
+
+| Operation | Method | What it means |
+|-----------|--------|---------------|
+| `QUERY` | `GET` | Entra looks for the user first (`GET /Users?filter=userName eq "..."`). `200` with no match means the user doesn't exist yet. |
+| `CREATE` | `POST` | Entra creates the user. Status `201`, and the username is the test user's UPN. |
+| `UPDATE` | `PATCH` | An attribute changed, or the user was disabled (`active = false`). |
+| `DELETE` | `DELETE` | The user was removed. |
+
+Expand a row (▶) to see the request body. Run **Provision on demand** a second time: the portal now shows the `QUERY` that finds the user and no new `CREATE`, because Entra matches the existing user instead of creating a duplicate.
+
+### 5. Negative test: user not in scope
 
 Create or pick a user who is **not** in the group. The logs show no entry for that user: the scope is *Sync only assigned users and groups*.
 
@@ -184,6 +207,7 @@ Check that the user is assigned, the provisioning status is **On**, and read the
 - [ ] I passed the token with `TF_VAR_scim_secret_token`, not in a file.
 - [ ] I created `workforce/stage-25.tf` and ran `terraform apply`.
 - [ ] `validateCredentials` returned `204`.
+- [ ] I ran **Provision on demand** and saw `CREATE` / `POST` with status `201` in the sandbox portal.
 - [ ] The test user from the group shows a successful **Create** in the provisioning logs.
 - [ ] I know how to deprovision users (remove them from the group) before destroying the app.
 - [ ] I am ready to proceed to the next stage.
