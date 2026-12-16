@@ -17,6 +17,18 @@ mock_provider "azuread" {
       client_id = "00000003-0000-0000-c000-000000000000"
     }
   }
+  # A mocked list is empty by default; tap_test_user reads domains[0] for the UPN.
+  mock_data "azuread_domains" {
+    defaults = {
+      domains = [{
+        domain_name = "citest.onmicrosoft.com"
+        initial     = true
+        default     = true
+        verified    = true
+        root        = true
+      }]
+    }
+  }
   mock_resource "azuread_application" {
     defaults = {
       id        = "/applications/55555555-5555-5555-5555-555555555555"

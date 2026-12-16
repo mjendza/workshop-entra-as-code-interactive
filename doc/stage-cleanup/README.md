@@ -23,7 +23,10 @@ Upon triggering a structural `terraform destroy`, the **tenant-level authorizati
 `terraform destroy` doesn't revert the default app management policy from [Stage 22](../stage-22/README.md). Before you destroy, set `block_personal_account_apps_state` and `block_multitenant_apps_state` to `disabled` and run `terraform apply`.
 
 ### Resource Policy (Stage 23)
-While the [Stage 23](../stage-23/README.md) assignment is enforced, `terraform destroy` fails for every app registration without the `deprecated` tag. Before you destroy, set `assignment_enabled = false` in the `Tenant_ResourcePolicy_AppDelete` module, run `terraform apply`, and wait 10 minutes for the change to propagate.
+The [Stage 23](../stage-23/README.md) policy only targets group creation, so `terraform destroy` isn't blocked. If you plan to re-apply stages that create groups, first set `assignment_enabled = false` in the `Tenant_ResourcePolicy_GroupOwners` module, run `terraform apply`, and wait 10 minutes for the change to propagate.
+
+### TAP Test User (Stage 24)
+If you scoped the Stage 19 TAP policy to the [Stage 24](../stage-24/README.md) group, set `include_target_group_id` back to `all_users` and apply before you destroy the group. Delete `tests/playwright/.auth/`, which holds the last Temporary Access Pass.
 
 ### SCIM Provisioning (Stage 25)
 Deleting the app doesn't remove accounts already created at the SCIM endpoint. Set `assigned_principal_object_ids = []`, run `terraform apply`, and wait one provisioning cycle before you run `terraform destroy`. See [Stage 25](../stage-25/README.md).

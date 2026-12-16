@@ -23,6 +23,9 @@
         @{ Stage = '20'; Title = 'Verified ID step-up with Conditional Access'; Permissions = @('Policy.ReadWrite.ConditionalAccess', 'Policy.Read.All', 'Group.ReadWrite.All', 'User.Read.All', 'Policy.ReadWrite.AuthenticationMethod') }
         @{ Stage = '21'; Title = 'App Role PIM';                                Permissions = @('AppRoleAssignment.ReadWrite.All', 'User.Read.All', 'Group.ReadWrite.All') }
         @{ Stage = '22'; Title = 'App Management Policy';                       Permissions = @('Policy.ReadWrite.ApplicationConfiguration') }
-        @{ Stage = '23'; Title = 'Resource Policy - App Deletion';              Permissions = @('ResourcePolicyDefinition.ReadWrite.All', 'ResourcePolicyAssignment.ReadWrite.All', 'ResourcePolicyConfiguration.ReadWrite.All', 'Application.ReadWrite.All') }
+        @{ Stage = '23'; Title = 'Resource Policy - Group Owners';              Permissions = @('ResourcePolicyDefinition.ReadWrite.All', 'ResourcePolicyAssignment.ReadWrite.All', 'ResourcePolicyConfiguration.ReadWrite.All', 'Application.ReadWrite.All') }
+        # azuread_domains reads the initial domain for the UPN; the delegated grant is the user's consent for the Stage 1 app.
+        # The last three are for scripts/stage-24/New-TapE2EConfig.ps1, which signs in as this SP by default.
+        @{ Stage = '24'; Title = 'TAP test user + Playwright E2E';              Permissions = @('User.ReadWrite.All', 'Group.ReadWrite.All', 'DelegatedPermissionGrant.ReadWrite.All', 'Domain.Read.All', 'Application.ReadWrite.All', 'UserAuthenticationMethod.ReadWrite.All', 'Policy.Read.All', 'GroupMember.Read.All') }
     )
 }

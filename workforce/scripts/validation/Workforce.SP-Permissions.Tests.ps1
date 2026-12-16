@@ -31,6 +31,11 @@ BeforeDiscovery {
     $stages   = (Import-PowerShellDataFile -Path "$PSScriptRoot/StagePermissions.psd1").Stages
     $inputs   = Resolve-WorkforceValidationInput
     $skipLive = $inputs.SkipReasons.Count -gt 0
+    $tenantLabel = $inputs.TenantId
+    if (-not $tenantLabel) {
+        try { $tenantLabel = (Get-MgContext -ErrorAction SilentlyContinue).TenantId } catch { }
+    }
+    if (-not $tenantLabel) { $tenantLabel = 'unknown-tenant' }
     if ($skipLive) {
         Write-Warning ("[validation] Skipping workforce SP permission tests because:`n  - " + ($inputs.SkipReasons -join "`n  - "))
     }
@@ -59,7 +64,7 @@ AfterAll {
 foreach ($stage in $stages) {
     $cases = foreach ($permission in $stage.Permissions) { @{ Stage = $stage.Stage; Permission = $permission } }
 
-    Describe "Workforce Stage $($stage.Stage): $($stage.Title)" -Tag 'Live', 'Workforce', "Stage-$($stage.Stage)" -Skip:$skipLive {
+    Describe "[$tenantLabel] Workforce Stage $($stage.Stage): $($stage.Title)" -Tag 'Live', 'Workforce', "Stage-$($stage.Stage)" -Skip:$skipLive {
 
         It "Terraform SP has Microsoft Graph application permission '<Permission>'" -ForEach $cases {
             $script:sp.Permissions | Should -Contain $Permission -Because (

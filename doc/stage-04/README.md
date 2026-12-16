@@ -41,7 +41,8 @@ module "OidcDebugger_Policy" {
 
 ## Verification Steps
 - Validate that simulated network traffic explicitly violating the Geographic constraint drops correctly. Map out a scenario evaluating blocking rules reflecting your arbitrary Conditional Access constraint lists.
-- Navigate to the `OidcDebugger` configuration manually via a web browser—attempting authorization simulating external/blocked IP address profiles.
+- Navigate to the `OidcDebugger` configuration manually via a web browser—attempting authorization simulating external/blocked IP address profiles. The quickest way is the Stage 1 link `terraform output -raw oidc_debugger_link`, which opens https://tenant.factorlabs.pl/oidcdebugger pre-filled with the app.
+- Automated: [Stage 24](../stage-24/README.md) signs a test user in with a Temporary Access Pass through the same debugger and asserts this policy with Playwright ([`tests/playwright`](../../tests/playwright/README.md), `npm run test:stage-04` or `npm run test:stage-04:blocked`).
 - Analyze your actively generated policy configuration mapping located within the Azure Portal's Conditional Access Overview. Evaluate telemetry effectively utilizing the feature suite corresponding to `Analyze Conditional Access Policy Impact`: [Reporting on Policy Impact Tracking](https://learn.microsoft.com/en-us/entra/identity/conditional-access/concept-conditional-access-report-only).
 
 ![Example of Blocked Request Activity](blocked.png)

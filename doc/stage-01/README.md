@@ -24,11 +24,22 @@ To create the Service Principal for the OIDC Debugger, we will leverage the loca
 
 Open [https://oidcdebugger.com/](https://oidcdebugger.com/) and identify the "Redirect URI" presented on the portal. Update the `web_uri` within your implementation below and paste it into [`workforce/stage-01.tf`](../../workforce/stage-01.tf).
 
+The `spa_uri` registers the workshop OIDC debugger [https://tenant.factorlabs.pl/oidcdebugger](https://tenant.factorlabs.pl/oidcdebugger) (authorization code + PKCE, the same debugger as the External ID stages). The `oidc_debugger_link` output opens it pre-filled with this app, and the [Stage 24](../stage-24/README.md) browser test signs in through it.
+
 ```hcl
 module "OidcDebugger_SSO" {
   source        = "./modules/sso_app"
   business_name = "${var.deployment_unique_name}-OidcDebuggerSSO"
   web_uri       = ["PUT_YOUR_WEB_URI_HERE"]
+  spa_uri       = ["https://tenant.factorlabs.pl/oidcdebugger/debug"]
+}
+
+output "oidc_debugger_client_id" {
+  value = module.OidcDebugger_SSO.client_id
+}
+
+output "oidc_debugger_link" {
+  value = module.OidcDebugger_SSO.oidc_debugger_link
 }
 ```
 
@@ -64,6 +75,7 @@ The applying phase output should resemble:
 - Your directory should now reflect a populated `terraform.tfstate` tracking file (feel free to inspect the JSON file).
 - The `.terraform` directory is dynamically created containing modules and providers.
 - Use the overarching diagram as a reference to run a test on OIDC Debugger. Use the provided VS Code REST client block located in `test/sso.http`.
+- Or run `terraform output -raw oidc_debugger_link`, open the link and select **Authorize**. After sign-in you land on https://tenant.factorlabs.pl/oidcdebugger/debug with the tokens and a PASS/FAIL checks table.
 
 ## Troubleshooting
 Getting initialization errors or a provider block discrepancy (like the image below)?
