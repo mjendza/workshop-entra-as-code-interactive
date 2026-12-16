@@ -174,6 +174,10 @@ Repeat step 4 in a new private window. The app needs a new token. The old one do
 
 > ⚠️ Deactivation or expiry doesn't revoke tokens that were already issued. The `admin` claim stays valid until the token or the app session expires. Keep token lifetimes and app sessions short for privileged roles, and check roles on the server side.
 
+### 8. Optional: automate steps 4-6 with Playwright
+
+The Stage 24 TAP user can run steps 4-6 in one browser session: `npm run e2e:stage-21` in `tests/playwright`. See [Stage 24 → Optional: the Stage 21 app role PIM test](../stage-24/README.md#5-optional-the-stage-21-app-role-pim-test).
+
 ## Troubleshooting
 
 `App Roles (Preview) isn't shown in PIM.`
