@@ -17,6 +17,8 @@ Lokka enables you to:
 - Prototype solutions and queries interactively.
 - Integrate AI-powered analysis into security workflows.
 
+> **Agent identity note:** this stage uses a classic app registration with a client secret, the *baseline* pattern (note the expired secret below). [Stage 8](../stage-08/README.md) shows the governed alternative for AI agents: an Entra Agent Identity with a sponsor and no shared secret. Whether Lokka can authenticate as an agent identity is not covered in this workshop.
+
 ---
 
 ## ⏱️ Estimated Time: 45 minutes (if you encounter configuration issues with NanoBot, it may take longer)
