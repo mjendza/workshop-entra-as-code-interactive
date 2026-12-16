@@ -13,6 +13,7 @@
       2. One user + one service principal owner -> expected: deny
       3. No owners@odata.bind                   -> expected: deny (no read needed)
       4. The owner read returns 403             -> expected: deny (fail closed)
+      5. One user owner, group NOT tagged        -> expected: compliant (out of scope)
 
     Prerequisites: Microsoft.Graph.Authentication module, an active Resource Policy
     Evaluator or Resource Policy Administrator role, and admin consent for
@@ -25,7 +26,8 @@
 param(
     [Parameter(Mandatory)] [string] $TenantId,
     [int] $MinUserOwners = 2,
-    [string] $PolicySourceFile
+    [string] $PolicySourceFile,
+    [string] $RequiredTag = 'compliant-100'
 )
 
 $ErrorActionPreference = 'Stop'
@@ -52,9 +54,10 @@ function Get-UsersReadPath([string[]] $Ids) {
     "/v1.0/users?`$filter=id%20in%20($list)&`$select=id"
 }
 
-function New-GroupBody([string[]] $OwnerRefs) {
+function New-GroupBody([string[]] $OwnerRefs, [string] $Description = "Stage 23 policy test compliant-100") {
     $body = [ordered]@{
         displayName     = 'TF.Workshop.Stage23.PolicyTest'
+        description     = $Description
         groupTypes      = @()
         mailEnabled     = $false
         mailNickname    = 'tf-workshop-stage23-policytest'
@@ -72,7 +75,7 @@ function Invoke-Case {
         resourceUri                   = '/v1.0/groups'
         httpMethod                    = 'post'
         resourceBody                  = $ResourceBody
-        params                        = @{ min_user_owners = $MinUserOwners }
+        params                        = @{ min_user_owners = $MinUserOwners; required_tag = $RequiredTag }
         enforcementMode               = 'enforce'
         isResultDetailed              = $true
         includeNormalizedRequestInput = $true
@@ -110,6 +113,9 @@ Invoke-Case -Name 'owner read fails (403)' -Expected 'deny' `
     -ResourceBody (New-GroupBody @("$graph/users/$userA", "$graph/users/$userB")) `
     -FetchResponses @(@{ relativePathUri = (Get-UsersReadPath @($userA, $userB)); code = 403
                          data = @{ error = @{ code = 'Authorization_RequestDenied' } } }) | Out-Null
+
+Invoke-Case -Name 'untagged group, one owner' -Expected 'compliant' `
+    -ResourceBody (New-GroupBody @("$graph/users/$userA") -Description 'no tag here') -FetchResponses @() | Out-Null
 
 Write-Host "`nFull result of the first case. Look for the normalized request input (resource.owners@odata.bind):"
 $first | ConvertTo-Json -Depth 20

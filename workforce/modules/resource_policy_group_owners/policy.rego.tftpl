@@ -3,9 +3,10 @@ package graph.${unique_name}["${version}"]
 import data.graph.${unique_name}["${version}"].params as params
 
 __metadata__ := {
-    "title": "Require at least two user owners when a group is created",
-    "description": `Blocks the creation of a group unless the request body assigns at least
-min_user_owners (default: 2) distinct user owners with owners@odata.bind. Service principals
+    "title": "Require at least two user owners when a tagged group is created",
+    "description": `Applies only to groups whose description contains required_tag (default:
+compliant-100); untagged groups aren't checked. Blocks the creation of a tagged group unless the
+request body assigns at least min_user_owners (default: 2) distinct user owners with owners@odata.bind. Service principals
 and other directory objects don't count. The policy checks the referenced owners with
 fetchAsPolicy(), so a made-up or deleted ID doesn't count either.`,
     "category": "identityAndTenant",
@@ -20,6 +21,11 @@ fetchAsPolicy(), so a made-up or deleted ID doesn't count either.`,
                 "type": "integer",
                 "description": "Minimum number of distinct user owners a new group must have.",
                 "default": 2
+            },
+            "required_tag": {
+                "type": "string",
+                "description": "Only groups whose description contains this text (case-insensitive) must meet the owner rule. Empty = every group.",
+                "default": "compliant-100"
             }
         }
     }
@@ -27,6 +33,14 @@ fetchAsPolicy(), so a made-up or deleted ID doesn't count either.`,
 
 # POST /groups with "owners@odata.bind": [".../users/{id}", ".../servicePrincipals/{id}", ...]
 owner_refs := object.get(object.get(input, "resource", {}), "owners@odata.bind", [])
+
+# Entra groups have no native tags: the tag is a marker in the group description.
+group_description := object.get(object.get(input, "resource", {}), "description", "")
+
+is_tagged if {
+    is_string(group_description)
+    contains(lower(group_description), lower(params.required_tag))
+}
 
 # Last URL segment = object ID. Only GUIDs are kept, so the IDs are safe to put in a $filter.
 candidate_owner_ids := {id |
@@ -42,8 +56,9 @@ owner_ids_to_check := array.slice(sort(candidate_owner_ids), 0, 15)
 
 owner_id_list := concat(",", [sprintf("'%s'", [id]) | some id in owner_ids_to_check])
 
-# Only read when enough candidates exist; otherwise the request is denied without a read.
+# Only read for tagged groups with enough candidates; otherwise no read is made.
 users_read_path := sprintf("/v1.0/users?$filter=id%%20in%%20(%s)&$select=id", [owner_id_list]) if {
+    is_tagged
     count(owner_ids_to_check) >= params.min_user_owners
 }
 
@@ -57,7 +72,7 @@ user_owner_ids := {id |
     candidate_owner_ids[id]
 }
 
-too_few_owners_reason := sprintf("Assign at least %v user owners when you create the group (owners@odata.bind with https://graph.microsoft.com/v1.0/users/{id}). Service principals don't count.", [params.min_user_owners])
+too_few_owners_reason := sprintf("Groups tagged '%v' need at least %v user owners when you create them (owners@odata.bind with https://graph.microsoft.com/v1.0/users/{id}). Service principals don't count.", [params.required_tag, params.min_user_owners])
 
 # Fail closed: unless the read succeeds and finds enough user owners, the request is noncompliant.
 default deny := {
@@ -65,16 +80,24 @@ default deny := {
     "reasons": ["Group creation blocked: the resource policy couldn't verify the group owners. Contact the identity team."]
 }
 
+# Untagged groups are out of scope.
 deny := {"result": false, "reasons": []} if {
+    not is_tagged
+}
+
+deny := {"result": false, "reasons": []} if {
+    is_tagged
     users_response.code == 200
     count(user_owner_ids) >= params.min_user_owners
 }
 
 deny := {"result": true, "reasons": [too_few_owners_reason]} if {
+    is_tagged
     count(owner_ids_to_check) < params.min_user_owners
 }
 
 deny := {"result": true, "reasons": [too_few_owners_reason]} if {
+    is_tagged
     users_response.code == 200
     count(user_owner_ids) < params.min_user_owners
 }

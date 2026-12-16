@@ -1,6 +1,6 @@
-# Stage 23: Resource Policy - Require Two User Owners When a Group Is Created (Preview)
+# Stage 23: Resource Policy - Require Two User Owners When a Tagged Group Is Created (Preview)
 
-> ⚠️ **Important Warning:** This stage adds a tenant-wide Microsoft Entra **resource policy** (preview, Microsoft Graph **beta**). Once you switch it to `enforce`, nobody can create a group unless the create request assigns at least **two user owners**. That includes groups created by Terraform in earlier and later stages (for example [Stage 24](../stage-24/README.md)), in the portal, by Teams or by PowerShell. Use a sandbox or development tenant and read [Cleanup / Revert](#cleanup--revert) before you enforce.
+> ⚠️ **Important Warning:** This stage adds a tenant-wide Microsoft Entra **resource policy** (preview, Microsoft Graph **beta**). Once you switch it to `enforce`, nobody can create a group **tagged `compliant-100`** (in its description) unless the create request assigns at least **two user owners**. Untagged groups are not affected. That includes groups created by Terraform in earlier and later stages (for example [Stage 24](../stage-24/README.md)), in the portal, by Teams or by PowerShell. Use a sandbox or development tenant and read [Cleanup / Revert](#cleanup--revert) before you enforce.
 
 ## Rationale
 
@@ -16,8 +16,8 @@ Resource policy separates two objects:
 
 | Object | What it is | In this stage |
 |--------|-----------|---------------|
-| **Definition** | Versioned Rego: which requests it targets (`selector`) and when they're noncompliant (`deny`). Creating it enforces nothing. | `tfWorkshopGroupCreateRequiresTwoOwners` version `1.0.0`, targets `microsoft.graph.group` + `create` |
-| **Assignment** | Puts one definition version to work: scope, `isEnabled`, `enforcementMode`, parameter values | `tfWorkshopGroupCreateRequiresTwoOwnersTenant`, scope `/`, `min_user_owners = 2` |
+| **Definition** | Versioned Rego: which requests it targets (`selector`) and when they're noncompliant (`deny`). Creating it enforces nothing. | `tfWorkshopGroupCreateRequiresTwoOwners` version `2.0.0`, targets `microsoft.graph.group` + `create` |
+| **Assignment** | Puts one definition version to work: scope, `isEnabled`, `enforcementMode`, parameter values | `tfWorkshopGroupCreateRequiresTwoOwnersTenant`, scope `/`, `min_user_owners = 2`, `required_tag = compliant-100` |
 
 ### Why the policy needs a privileged-read app
 
@@ -42,8 +42,9 @@ GET /v1.0/users?$filter=id in ('<owner-1>','<owner-2>')&$select=id
 
 | Request | Result |
 |---------|--------|
-| `POST /groups` with 2+ distinct `owners@odata.bind` that are existing **users** | compliant |
-| `POST /groups` with fewer than 2 user owners (none, one, or extra owners are service principals) | **deny**: "Assign at least 2 user owners when you create the group ..." |
+| `POST /groups` whose description does **not** contain the tag | compliant (out of scope, no read) |
+| Tagged `POST /groups` with 2+ distinct `owners@odata.bind` that are existing **users** | compliant |
+| Tagged `POST /groups` with fewer than 2 user owners (none, one, or extra owners are service principals) | **deny**: "Groups tagged 'compliant-100' need at least 2 user owners ..." |
 | The owner read fails (no privileged-read app, consent missing, throttling) | **deny** (fail closed) |
 | Update a group, add or remove owners later, delete a group | not targeted |
 
@@ -86,9 +87,9 @@ GET /v1.0/users?$filter=id in ('<owner-1>','<owner-2>')&$select=id
 The policy is in [`workforce/modules/resource_policy_group_owners/policy.rego.tftpl`](../../workforce/modules/resource_policy_group_owners/policy.rego.tftpl). Terraform renders the name and version into it, so the package, the `params` import and the assignment always use the same version.
 
 ```rego
-package graph.tfWorkshopGroupCreateRequiresTwoOwners["1.0.0"]
+package graph.tfWorkshopGroupCreateRequiresTwoOwners["2.0.0"]
 
-import data.graph.tfWorkshopGroupCreateRequiresTwoOwners["1.0.0"].params as params
+import data.graph.tfWorkshopGroupCreateRequiresTwoOwners["2.0.0"].params as params
 
 __metadata__ := {
     "title": "Require at least two user owners when a group is created",
@@ -100,7 +101,8 @@ __metadata__ := {
     },
     "paramsSchema": {
         "properties": {
-            "min_user_owners": { "type": "integer", "default": 2 }
+            "min_user_owners": { "type": "integer", "default": 2 },
+            "required_tag": { "type": "string", "default": "compliant-100" }
         }
     }
 }
@@ -148,11 +150,12 @@ The local module `./modules/resource_policy_group_owners` creates, in this order
 
 ```hcl
 #########################################################################
-# Stage 23: Resource Policy - Require two user owners when a group is created
+# Stage 23: Resource Policy - Require two user owners when a tagged group is created
 #########################################################################
 module "Tenant_ResourcePolicy_GroupOwners" {
   source          = "./modules/resource_policy_group_owners"
   min_user_owners = 2
+  required_tag     = "compliant-100"
   # Start report-only. Switch to "enforce" in step 5 after the tests pass.
   enforcement_mode = "doNotEnforce"
 }
@@ -167,7 +170,8 @@ output "resource_policy_group_owners_policy_source" {
 | `min_user_owners` | `2` | Minimum number of distinct user owners in `owners@odata.bind` (1-15) |
 | `enforcement_mode` | `doNotEnforce` | `doNotEnforce` = evaluate and log only, `enforce` = block |
 | `assignment_enabled` | `true` | `false` = the assignment isn't evaluated at all |
-| `policy_version` | `1.0.0` | Bump it whenever you change the Rego |
+| `required_tag` | `compliant-100` | Only groups whose **description** contains this text (case-insensitive) must have the owners. Entra groups have no native tags, so the tag is a marker in the description. Empty = every group |
+| `policy_version` | `2.0.0` | Bump it whenever you change the Rego |
 | `grant_admin_consent` | `false` | `true` = Terraform grants `User.Read.All` to the privileged-read app. Your SP then needs `AppRoleAssignment.ReadWrite.All`. |
 
 Then run:
@@ -220,6 +224,7 @@ Content-Type: application/json
   "httpMethod": "post",
   "resourceBody": {
     "displayName": "TF.Workshop.Stage23.Test",
+    "description": "Stage 23 test compliant-100",
     "mailEnabled": false,
     "mailNickname": "tf-workshop-stage23-test",
     "securityEnabled": true,
@@ -234,7 +239,7 @@ Content-Type: application/json
 }
 ```
 
-This does a **real** read through the privileged-read app. Expect `appliedPoliciesEffects: "compliant"`. Remove one owner and expect `deny` with the "Assign at least 2 user owners" reason and `isBlocked: false` (report-only). If the reason says the policy couldn't verify the owners, the consent or the federated credential isn't right yet.
+This does a **real** read through the privileged-read app. Expect `appliedPoliciesEffects: "compliant"`. Remove one owner and expect `deny` with the "need at least 2 user owners" reason and `isBlocked: false` (report-only). If the reason says the policy couldn't verify the owners, the consent or the federated credential isn't right yet.
 
 ### 5. Enforce
 
@@ -247,22 +252,23 @@ Run `terraform apply`, then wait **up to 10 minutes**. Assignment changes take t
 ## Verification Steps
 
 ### 1. Check the definition and the assignment
-1. Microsoft Entra admin center → **Tenant governance** → resource policy **Definitions** → **Custom** tab: `tfWorkshopGroupCreateRequiresTwoOwners`, version `1.0.0`, resource `microsoft.graph.group`.
+1. Microsoft Entra admin center → **Tenant governance** → resource policy **Definitions** → **Custom** tab: `tfWorkshopGroupCreateRequiresTwoOwners`, version `2.0.0`, resource `microsoft.graph.group`.
 2. **Assignments**: `tfWorkshopGroupCreateRequiresTwoOwnersTenant`, enabled, enforcement **Enforce**, parameter `min_user_owners = 2`.
 
 ### 2. Negative test: create a group with one owner
-1. Entra ID → Groups → New group → Security, name `TF.Workshop.Stage23.OneOwner`, **Owners**: one user → Create. The creation is rejected with the policy reason "Assign at least 2 user owners ...".
+1. Entra ID → Groups → New group → Security, name `TF.Workshop.Stage23.OneOwner`, **Description** `compliant-100`, **Owners**: one user → Create. The creation is rejected with the policy reason "Groups tagged 'compliant-100' need at least 2 user owners ...".
 2. The same request from the Azure CLI is rejected too:
    ```powershell
-   az rest --method post --url https://graph.microsoft.com/v1.0/groups --body '{\"displayName\":\"TF.Workshop.Stage23.OneOwner\",\"mailEnabled\":false,\"mailNickname\":\"tf-workshop-stage23-oneowner\",\"securityEnabled\":true,\"owners@odata.bind\":[\"https://graph.microsoft.com/v1.0/users/<user-1-object-id>\"]}'
+   az rest --method post --url https://graph.microsoft.com/v1.0/groups --body '{\"displayName\":\"TF.Workshop.Stage23.OneOwner\",\"description\":\"compliant-100\",\"mailEnabled\":false,\"mailNickname\":\"tf-workshop-stage23-oneowner\",\"securityEnabled\":true,\"owners@odata.bind\":[\"https://graph.microsoft.com/v1.0/users/<user-1-object-id>\"]}'
    ```
 
 ### 3. Positive test: create a group with two user owners
-1. Repeat the portal steps with name `TF.Workshop.Stage23.TwoOwners` and **two** users as owners. The creation succeeds.
+1. Repeat the portal steps with name `TF.Workshop.Stage23.TwoOwners`, description `compliant-100` and **two** users as owners. The creation succeeds.
 2. Or with Terraform (owners are sent in the create request):
    ```hcl
    resource "azuread_group" "stage23_two_owners" {
      display_name     = "TF.Workshop.Stage23.TwoOwners"
+     description      = "compliant-100"
      security_enabled = true
      owners           = ["<user-1-object-id>", "<user-2-object-id>"]
    }
@@ -323,7 +329,7 @@ The definition `tfWorkshopGroupCreateRequiresTwoOwners` and the assignment `tfWo
 - [ ] I have added the `Tenant_ResourcePolicy_GroupOwners` module to my `main.tf` and run `terraform apply`.
 - [ ] I have granted admin consent for the privileged-read app.
 - [ ] `evaluatePolicy` returned compliant for two user owners and deny for one user + service principal, no owners and a failed read.
-- [ ] After switching to `enforce`, creating a group with one owner was blocked and creating a group with two user owners succeeded.
+- [ ] After switching to `enforce`, creating a `compliant-100` group with one owner was blocked, a `compliant-100` group with two user owners succeeded, and an untagged group with one owner succeeded.
 - [ ] I know how to revert (disable, wait 10 minutes, destroy).
 - [ ] I am ready to proceed to the next stage.
 

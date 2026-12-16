@@ -4,6 +4,7 @@
 module "Tenant_ResourcePolicy_GroupOwners" {
   source          = "./modules/resource_policy_group_owners"
   min_user_owners = 2
+  required_tag    = "compliant-100"
   # Start report-only, switch to "enforce" after the evaluatePolicy tests pass
   enforcement_mode = "doNotEnforce"
 }

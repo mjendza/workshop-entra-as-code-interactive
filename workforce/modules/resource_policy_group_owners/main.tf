@@ -27,6 +27,12 @@ variable "min_user_owners" {
   }
 }
 
+variable "required_tag" {
+  description = "Text that marks a group as in scope. Only groups whose description contains it (case-insensitive) must have min_user_owners user owners at creation. Empty = every group."
+  type        = string
+  default     = "compliant-100"
+}
+
 variable "enforcement_mode" {
   description = "doNotEnforce = evaluate and log only (report-only), enforce = block noncompliant group creation. Start with doNotEnforce."
   type        = string
@@ -46,7 +52,7 @@ variable "assignment_enabled" {
 variable "policy_version" {
   description = "Semantic version of the Rego definition. Bump it whenever policy.rego.tftpl changes (a parameter schema change needs a new major version)."
   type        = string
-  default     = "1.0.0"
+  default     = "2.0.0"
 }
 
 variable "grant_admin_consent" {
@@ -196,6 +202,7 @@ resource "msgraph_resource_action" "assignment" {
     }
     params = {
       min_user_owners = var.min_user_owners
+      required_tag    = var.required_tag
     }
   }
 
