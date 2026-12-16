@@ -2,6 +2,8 @@
 
 > ⚠️ **Important Warning:** This stage adds a tenant-wide Microsoft Entra **resource policy** (preview, Microsoft Graph **beta**). Once you switch it to `enforce`, nobody can create a group **tagged `compliant-100`** (in its description) unless the create request assigns at least **two user owners**. Untagged groups are not affected. That includes groups created by Terraform in earlier and later stages (for example [Stage 24](../stage-24/README.md)), in the portal, by Teams or by PowerShell. Use a sandbox or development tenant and read [Cleanup / Revert](#cleanup--revert) before you enforce.
 
+> **Note:** This stage needs a **Microsoft Entra ID Governance** license (Microsoft Entra ID Governance, Microsoft Entra Suite or Microsoft 365 E7) in the tenant. Without it, every resource policy step fails with *"This feature requires your tenant to have a license that includes Microsoft Entra ID Governance"*.
+
 ## Rationale
 
 Ownerless groups are a classic governance gap: nobody reviews the members, nobody answers access reviews, and when the only owner leaves, the group is orphaned. Many organizations require every new group to start with at least two accountable people:
@@ -69,7 +71,7 @@ GET /v1.0/users?$filter=id in ('<owner-1>','<owner-2>')&$select=id
 - Graph: [Create group](https://learn.microsoft.com/graph/api/group-post-groups?view=graph-rest-1.0), (beta) [Upsert resourcePolicyDefinition](https://learn.microsoft.com/graph/api/resourcepolicydefinition-upsert?view=graph-rest-beta), [Upsert resourcePolicyAssignment](https://learn.microsoft.com/graph/api/resourcepolicyassignment-upsert?view=graph-rest-beta)
 
 ## Prerequisites
-- **License:** a Microsoft Entra ID Governance service plan (Microsoft Entra ID Governance, Microsoft Entra Suite or Microsoft 365 E7). Entra ID P1 or P2 alone isn't enough to create definitions or assignments during the preview.
+- **License:** a Microsoft Entra ID Governance service plan (Microsoft Entra ID Governance, Microsoft Entra Suite or Microsoft 365 E7). It's needed for every step of this stage: the privileged-read configuration, definitions, assignments and the `evaluatePolicy` test. Entra ID P1 or P2 alone isn't enough during the preview. Check it in the [Microsoft Entra admin center](https://entra.microsoft.com) → **Billing** → **Licenses** → **All products**.
 - Add these **Application** permissions to your workshop Service Principal and grant admin consent, the same way as in Stage 0:
   - `ResourcePolicyDefinition.ReadWrite.All`
   - `ResourcePolicyAssignment.ReadWrite.All`
@@ -194,7 +196,7 @@ Don't add write permissions to this app. Every policy in the tenant that uses `f
 
 ### 4. Test with `evaluatePolicy` (still report-only)
 
-The script sends the rendered Rego to `evaluatePolicy` with a **simulated** group-create body and **simulated** read responses. It doesn't create anything:
+The script sends the rendered Rego to `evaluatePolicy` with a **simulated** group-create body and **simulated** read responses. It doesn't create anything, but it still needs the ID Governance license (see [Prerequisites](#prerequisites)):
 
 ```powershell
 cd workforce
@@ -216,7 +218,10 @@ Expected output:
 [PASS] one user + one service principal: effect=deny isBlocked=True (expected deny)
 [PASS] no owners: effect=deny isBlocked=True (expected deny)
 [PASS] owner read fails (403): effect=deny isBlocked=True (expected deny)
+[PASS] untagged group, one owner: effect=compliant isBlocked=False (expected compliant)
 ```
+
+![Test-GroupOwnersPolicy.ps1 run: all five cases pass](verification-run.png)
 
 The script also prints the full result of the first case. Check the normalized request input: `resource["owners@odata.bind"]` should be the array of owner URLs. If the shape differs, adjust the Rego, bump `policy_version` and apply again.
 
@@ -302,6 +307,11 @@ The policy only targets group **creation**, so `terraform destroy` of earlier st
 > ℹ️ The tenant setting `privilegedReadSetting.appId` isn't cleared on destroy, because clearing it while a `fetchAsPolicy()` policy is live would block every group creation. After the assignment is gone, you can clear it with `PATCH https://graph.microsoft.com/beta/admin/resourcePolicy/configuration` and the body `{"privilegedReadSetting": {"appId": null}}`.
 
 ## Troubleshooting
+
+`"This feature requires your tenant to have a license that includes Microsoft Entra ID Governance"` (403, `licenseMissing`)
+The tenant has no ID Governance service plan. `terraform apply` (already at the privileged-read configuration `PATCH`) and `Test-GroupOwnersPolicy.ps1` (`evaluatePolicy`) both need it. Assign a Microsoft Entra ID Governance, Microsoft Entra Suite or Microsoft 365 E7 license (a trial works), wait for it to show under **Billing** → **Licenses**, then run the step again. Entra ID P1 or P2 doesn't include it.
+
+![terraform apply fails with 403 licenseMissing on the resource policy configuration](governance-licence-needed.png)
 
 `terraform apply returns 403 Forbidden on admin/resourcePolicy/...`
 Add the three `ResourcePolicy*.ReadWrite.All` Application permissions to the workshop Service Principal and grant admin consent. Also check the ID Governance license. P1 or P2 alone returns an error for creating definitions and assignments.
