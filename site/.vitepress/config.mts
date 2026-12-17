@@ -5,7 +5,7 @@ import type MarkdownIt from 'markdown-it'
 import { paths, regularStages, setupStage, REPO_URL } from '../workshop.mjs'
 import { icons } from './theme/icons.mjs'
 
-const BASE = '/workshop-entra-as-code-interactive/'
+const BASE = '/'
 
 // ---- sidebar ---------------------------------------------------------------------------------
 const esc = (t: string) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;')
@@ -91,7 +91,7 @@ export default withMermaid({
   srcDir: 'src',
   cleanUrls: true,
   appearance: 'dark',
-  sitemap: { hostname: `https://mjendza.github.io${BASE}` },
+  sitemap: { hostname: `https://workshop.mjendza.net${BASE}` },
   head: [
     ['link', { rel: 'icon', type: 'image/svg+xml', href: `${BASE}logo.svg` }],
     ['link', { rel: 'preconnect', href: 'https://fonts.googleapis.com' }],
